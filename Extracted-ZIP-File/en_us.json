@@ -1,9 +1,0 @@
-{
-  "key.category.techmines_cleaner.main": "TechMines Cleaner",
-  "key.techmines_cleaner.open": "Open /trash",
-  "key.techmines_cleaner.move": "Move non-whitelisted items into trash",
-  "key.techmines_cleaner.confirm": "Confirm (close trash GUI)",
-  "key.techmines_cleaner.undo": "Undo (move items back)",
-  "key.techmines_cleaner.whitelist_held": "Whitelist held item (toggle)",
-  "key.techmines_cleaner.whitelist_all": "Whitelist all named items in inventory"
-}
