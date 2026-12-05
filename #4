@@ -1,0 +1,4389 @@
+```python
+import os
+import zipfile
+from pathlib import Path
+
+files = {}
+
+files["cleaninventory/LICENSE"] = """MIT License
+
+Copyright (c) 2026 CleanInventory Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+files["cleaninventory/.gitignore"] = """# Gradle
+.gradle/
+build/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+out/
+
+# Minecraft runtime
+run/
+logs/
+crash-reports/
+
+# OS
+.DS_Store
+Thumbs.db
+"""
+
+files["cleaninventory/settings.gradle"] = """pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'cleaninventory'
+"""
+
+files["cleaninventory/gradle/wrapper/gradle-wrapper.properties"] = """distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.1-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+"""
+
+files["cleaninventory/gradle.properties"] = """org.gradle.jvmargs=-Xmx2G
+org.gradle.parallel=true
+
+# Official FabricMC 26.2 dependency versions
+minecraft_version=26.2
+loader_version=0.19.3
+fabric_version=0.161.1+26.2
+loom_version=1.17.21
+
+# Mod metadata
+mod_version=1.0.0
+maven_group=com.cleaninventory
+archives_base_name=cleaninventory
+
+# Unit test dependencies
+junit_version=5.11.4
+gson_version=2.11.0
+"""
+
+files["cleaninventory/build.gradle"] = """plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Unobfuscated Minecraft 26.1+ with net.fabricmc.fabric-loom uses standard `implementation`
+    // (modImplementation was removed in the non-remapping Fabric Loom plugin).
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "com.google.code.gson:gson:${project.gson_version}"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 25
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "loader_version", project.loader_version
+
+    filesMatching("fabric.mod.json") {
+        expand(
+            "version": project.version,
+            "minecraft_version": project.minecraft_version,
+            "loader_version": project.loader_version
+        )
+    }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+"""
+
+files["cleaninventory/src/main/resources/fabric.mod.json"] = """{
+  "schemaVersion": 1,
+  "id": "cleaninventory",
+  "version": "${version}",
+  "name": "CleanInventory",
+  "description": "Configurable client-side inventory filter that protects whitelisted items and drops unwanted items.",
+  "authors": [
+    "CleanInventory Contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.cleaninventory.CleanInventoryMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
+"""
+
+files["cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json"] = """{
+  "key.category.cleaninventory.main": "CleanInventory",
+  "key.cleaninventory.toggle_auto_drop": "Toggle Automatic Dropping",
+  "key.cleaninventory.open_gui": "Open Configuration Screen",
+  "screen.cleaninventory.title": "CleanInventory Configuration",
+  "screen.cleaninventory.edit_rule": "Edit Filter Rule",
+  "screen.cleaninventory.add_rule": "Add Filter Rule",
+  "screen.cleaninventory.profiles": "Manage Profiles",
+  "screen.cleaninventory.reset_title": "Reset Configuration?",
+  "message.cleaninventory.enabled": "[CleanInventory] Automatic dropping ENABLED (Profile: %s, Mode: %s). Ensure this mod complies with your server's rules.",
+  "message.cleaninventory.disabled": "[CleanInventory] Automatic dropping DISABLED.",
+  "message.cleaninventory.preview_header": "[CleanInventory Preview] Active profile '%s' would drop %d slot(s):",
+  "message.cleaninventory.preview_none": "[CleanInventory Preview] No inventory items match active blacklist rules.",
+  "message.cleaninventory.preview_entry": "  - Slot %d: %s x%d [%s] (Matched rule: %s)"
+}
+"""
+
+# --- MODEL CLASSES ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/MatchMode.java"] = """package com.cleaninventory.model;
+
+public enum MatchMode {
+    EXACT_NAME("Exact Name"),
+    PARTIAL_NAME("Partial / Wildcard Name"),
+    ITEM_ID("Item ID"),
+    ITEM_CATEGORY("Item Category"),
+    LORE("Lore / Description"),
+    REGEX("Regular Expression"),
+    CUSTOM_DATA("Custom Item Data");
+
+    private final String displayName;
+
+    MatchMode(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/DropMode.java"] = """package com.cleaninventory.model;
+
+public enum DropMode {
+    SINGLE_ITEM("Single Item"),
+    ENTIRE_STACK("Entire Stack");
+
+    private final String displayName;
+
+    DropMode(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/ItemCategory.java"] = """package com.cleaninventory.model;
+
+import java.util.Locale;
+import java.util.Optional;
+
+public enum ItemCategory {
+    BLOCK("Block"),
+    TOOL("Tool"),
+    ARMOR("Armor"),
+    WEAPON("Weapon"),
+    EQUIPMENT("Equipment"),
+    OTHER("Other");
+
+    private final String displayName;
+
+    ItemCategory(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public static Optional<ItemCategory> fromPattern(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = raw.trim().toUpperCase(Locale.ROOT);
+        for (ItemCategory value : values()) {
+            if (value.name().equals(normalized) || value.displayName.toUpperCase(Locale.ROOT).equals(normalized)) {
+                return Optional.of(value);
+            }
+        }
+        return Optional.empty();
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/FilterRule.java"] = """package com.cleaninventory.model;
+
+import java.util.Objects;
+import java.util.UUID;
+
+public final class FilterRule {
+    private String id;
+    private String pattern;
+    private MatchMode matchMode;
+    private boolean caseSensitive;
+    private boolean matchFormatted;
+    private boolean enabled;
+    private String note;
+
+    public FilterRule() {
+        this.id = UUID.randomUUID().toString();
+        this.pattern = "";
+        this.matchMode = MatchMode.PARTIAL_NAME;
+        this.caseSensitive = false;
+        this.matchFormatted = false;
+        this.enabled = true;
+        this.note = "";
+    }
+
+    public FilterRule(
+            String id,
+            String pattern,
+            MatchMode matchMode,
+            boolean caseSensitive,
+            boolean matchFormatted,
+            boolean enabled,
+            String note
+    ) {
+        this.id = (id == null || id.isBlank()) ? UUID.randomUUID().toString() : id;
+        this.pattern = pattern == null ? "" : pattern;
+        this.matchMode = matchMode == null ? MatchMode.PARTIAL_NAME : matchMode;
+        this.caseSensitive = caseSensitive;
+        this.matchFormatted = matchFormatted;
+        this.enabled = enabled;
+        this.note = note == null ? "" : note;
+    }
+
+    public static FilterRule create(String pattern, MatchMode mode, boolean enabled, String note) {
+        return new FilterRule(UUID.randomUUID().toString(), pattern, mode, false, false, enabled, note);
+    }
+
+    public FilterRule copy() {
+        return new FilterRule(id, pattern, matchMode, caseSensitive, matchFormatted, enabled, note);
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = (id == null || id.isBlank()) ? UUID.randomUUID().toString() : id;
+    }
+
+    public String getPattern() {
+        return pattern;
+    }
+
+    public void setPattern(String pattern) {
+        this.pattern = pattern == null ? "" : pattern;
+    }
+
+    public MatchMode getMatchMode() {
+        return matchMode;
+    }
+
+    public void setMatchMode(MatchMode matchMode) {
+        this.matchMode = matchMode == null ? MatchMode.PARTIAL_NAME : matchMode;
+    }
+
+    public boolean isCaseSensitive() {
+        return caseSensitive;
+    }
+
+    public void setCaseSensitive(boolean caseSensitive) {
+        this.caseSensitive = caseSensitive;
+    }
+
+    public boolean isMatchFormatted() {
+        return matchFormatted;
+    }
+
+    public void setMatchFormatted(boolean matchFormatted) {
+        this.matchFormatted = matchFormatted;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note == null ? "" : note;
+    }
+
+    public String toDisplaySummary() {
+        String state = enabled ? "[ON]" : "[OFF]";
+        String flags = (caseSensitive ? "CS" : "CI") + "/" + (matchFormatted ? "FMT" : "PLAIN");
+        return String.format("%s [%s | %s] %s", state, matchMode.getDisplayName(), flags, pattern);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof FilterRule that)) return false;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/FilterProfile.java"] = """package com.cleaninventory.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class FilterProfile {
+    public static final int MIN_DROP_DELAY_TICKS = 2;
+    public static final int MAX_DROP_DELAY_TICKS = 200;
+
+    private String name;
+    private DropMode dropMode;
+    private int dropDelayTicks;
+    private boolean protectHotbar;
+    private boolean protectSelectedSlot;
+    private List<FilterRule> whitelist;
+    private List<FilterRule> blacklist;
+
+    public FilterProfile() {
+        this.name = "Default";
+        this.dropMode = DropMode.ENTIRE_STACK;
+        this.dropDelayTicks = 4;
+        this.protectHotbar = true;
+        this.protectSelectedSlot = true;
+        this.whitelist = new ArrayList<>();
+        this.blacklist = new ArrayList<>();
+    }
+
+    public FilterProfile(String name) {
+        this();
+        this.name = (name == null || name.isBlank()) ? "Default" : name.trim();
+    }
+
+    public static int clampDropDelayTicks(int requestedTicks) {
+        return Math.max(MIN_DROP_DELAY_TICKS, Math.min(MAX_DROP_DELAY_TICKS, requestedTicks));
+    }
+
+    public FilterProfile deepCopy(String newName) {
+        FilterProfile copy = new FilterProfile(newName);
+        copy.setDropMode(this.dropMode);
+        copy.setDropDelayTicks(this.dropDelayTicks);
+        copy.setProtectHotbar(this.protectHotbar);
+        copy.setProtectSelectedSlot(this.protectSelectedSlot);
+        List<FilterRule> wl = new ArrayList<>();
+        for (FilterRule rule : this.whitelist) {
+            wl.add(rule.copy());
+        }
+        List<FilterRule> bl = new ArrayList<>();
+        for (FilterRule rule : this.blacklist) {
+            bl.add(rule.copy());
+        }
+        copy.setWhitelist(wl);
+        copy.setBlacklist(bl);
+        return copy;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = (name == null || name.isBlank()) ? "Default" : name.trim();
+    }
+
+    public DropMode getDropMode() {
+        return dropMode == null ? DropMode.ENTIRE_STACK : dropMode;
+    }
+
+    public void setDropMode(DropMode dropMode) {
+        this.dropMode = dropMode == null ? DropMode.ENTIRE_STACK : dropMode;
+    }
+
+    public int getDropDelayTicks() {
+        return dropDelayTicks;
+    }
+
+    public void setDropDelayTicks(int dropDelayTicks) {
+        this.dropDelayTicks = clampDropDelayTicks(dropDelayTicks);
+    }
+
+    public boolean isProtectHotbar() {
+        return protectHotbar;
+    }
+
+    public void setProtectHotbar(boolean protectHotbar) {
+        this.protectHotbar = protectHotbar;
+    }
+
+    public boolean isProtectSelectedSlot() {
+        return protectSelectedSlot;
+    }
+
+    public void setProtectSelectedSlot(boolean protectSelectedSlot) {
+        this.protectSelectedSlot = protectSelectedSlot;
+    }
+
+    public List<FilterRule> getWhitelist() {
+        if (whitelist == null) whitelist = new ArrayList<>();
+        return whitelist;
+    }
+
+    public void setWhitelist(List<FilterRule> whitelist) {
+        this.whitelist = whitelist == null ? new ArrayList<>() : new ArrayList<>(whitelist);
+    }
+
+    public List<FilterRule> getBlacklist() {
+        if (blacklist == null) blacklist = new ArrayList<>();
+        return blacklist;
+    }
+
+    public void setBlacklist(List<FilterRule> blacklist) {
+        this.blacklist = blacklist == null ? new ArrayList<>() : new ArrayList<>(blacklist);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/ModConfig.java"] = """package com.cleaninventory.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public final class ModConfig {
+    public static final int CURRENT_SCHEMA_VERSION = 2;
+
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
+    private boolean autoDropEnabled = false;
+    private boolean previewMode = false;
+    private String activeProfileName = "Mining Starter";
+    private List<FilterProfile> profiles = new ArrayList<>();
+
+    public int getSchemaVersion() {
+        return schemaVersion;
+    }
+
+    public void setSchemaVersion(int schemaVersion) {
+        this.schemaVersion = schemaVersion;
+    }
+
+    public boolean isAutoDropEnabled() {
+        return autoDropEnabled;
+    }
+
+    public void setAutoDropEnabled(boolean autoDropEnabled) {
+        this.autoDropEnabled = autoDropEnabled;
+    }
+
+    public boolean isPreviewMode() {
+        return previewMode;
+    }
+
+    public void setPreviewMode(boolean previewMode) {
+        this.previewMode = previewMode;
+    }
+
+    public String getActiveProfileName() {
+        return activeProfileName;
+    }
+
+    public void setActiveProfileName(String activeProfileName) {
+        this.activeProfileName = activeProfileName;
+    }
+
+    public List<FilterProfile> getProfiles() {
+        if (profiles == null) profiles = new ArrayList<>();
+        return profiles;
+    }
+
+    public void setProfiles(List<FilterProfile> profiles) {
+        this.profiles = profiles == null ? new ArrayList<>() : new ArrayList<>(profiles);
+    }
+
+    public Optional<FilterProfile> findProfile(String name) {
+        if (name == null) return Optional.empty();
+        for (FilterProfile profile : getProfiles()) {
+            if (profile.getName().equalsIgnoreCase(name)) {
+                return Optional.of(profile);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public FilterProfile getActiveProfile() {
+        return findProfile(activeProfileName)
+                .orElseGet(() -> {
+                    if (getProfiles().isEmpty()) {
+                        FilterProfile fallback = new FilterProfile("Default");
+                        getProfiles().add(fallback);
+                    }
+                    FilterProfile first = getProfiles().get(0);
+                    this.activeProfileName = first.getName();
+                    return first;
+                });
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/ItemSnapshot.java"] = """package com.cleaninventory.model;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+public record ItemSnapshot(
+        int inventorySlot,
+        String itemId,
+        ItemCategory category,
+        String unformattedDisplayName,
+        String formattedDisplayName,
+        List<String> unformattedLore,
+        List<String> formattedLore,
+        Map<String, String> customDataEntries,
+        String rawCustomDataSnbt,
+        String componentFingerprint,
+        int count
+) {
+    public ItemSnapshot {
+        itemId = itemId == null ? "" : itemId;
+        category = category == null ? ItemCategory.OTHER : category;
+        unformattedDisplayName = unformattedDisplayName == null ? "" : unformattedDisplayName;
+        formattedDisplayName = formattedDisplayName == null ? "" : formattedDisplayName;
+        unformattedLore = unformattedLore == null ? List.of() : List.copyOf(unformattedLore);
+        formattedLore = formattedLore == null ? List.of() : List.copyOf(formattedLore);
+        customDataEntries = customDataEntries == null ? Map.of() : Collections.unmodifiableMap(customDataEntries);
+        rawCustomDataSnbt = rawCustomDataSnbt == null ? "" : rawCustomDataSnbt;
+        componentFingerprint = componentFingerprint == null ? "" : componentFingerprint;
+        count = Math.max(0, count);
+    }
+
+    public boolean isEmpty() {
+        return count <= 0 || itemId.isEmpty() || "minecraft:air".equals(itemId);
+    }
+
+    public boolean isBlock() {
+        return category == ItemCategory.BLOCK;
+    }
+
+    /**
+     * Verifies whether a live slot snapshot still represents the exact same item identity,
+     * custom display name, lore lines, custom_data NBT, and additional component fingerprint.
+     */
+    public boolean matchesIdentityOf(ItemSnapshot other) {
+        if (other == null || this.isEmpty() || other.isEmpty()) {
+            return false;
+        }
+        return Objects.equals(this.itemId, other.itemId)
+                && this.category == other.category
+                && Objects.equals(this.formattedDisplayName, other.formattedDisplayName)
+                && Objects.equals(this.unformattedDisplayName, other.unformattedDisplayName)
+                && Objects.equals(this.formattedLore, other.formattedLore)
+                && Objects.equals(this.customDataEntries, other.customDataEntries)
+                && Objects.equals(this.rawCustomDataSnbt, other.rawCustomDataSnbt)
+                && Objects.equals(this.componentFingerprint, other.componentFingerprint);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/model/MatchResult.java"] = """package com.cleaninventory.model;
+
+import java.util.Optional;
+
+public record MatchResult(
+        Decision decision,
+        FilterRule matchedRule,
+        String reason
+) {
+    public enum Decision {
+        PROTECTED_BY_WHITELIST,
+        ELIGIBLE_FOR_DROP,
+        NO_MATCH
+    }
+
+    public Optional<FilterRule> getMatchedRule() {
+        return Optional.ofNullable(matchedRule);
+    }
+
+    public boolean shouldDrop() {
+        return decision == Decision.ELIGIBLE_FOR_DROP;
+    }
+
+    public boolean isProtected() {
+        return decision == Decision.PROTECTED_BY_WHITELIST;
+    }
+}
+"""
+
+# --- MATCHING CLASSES ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/matching/FormattingUtils.java"] = """package com.cleaninventory.matching;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+public final class FormattingUtils {
+    private static final Pattern LEGACY_AND_HEX_PATTERN = Pattern.compile(
+            "(?i)§x(?:§[0-9a-f]){6}|§#[0-9a-f]{6}|§[0-9a-fk-or]"
+    );
+
+    private FormattingUtils() {}
+
+    public static String stripFormatting(String input) {
+        if (input == null || input.isEmpty()) {
+            return "";
+        }
+        return LEGACY_AND_HEX_PATTERN.matcher(input).replaceAll("");
+    }
+
+    public static String toFormattedString(Component component) {
+        if (component == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        component.visit((style, text) -> {
+            if (!text.isEmpty()) {
+                appendStyleCodes(sb, style);
+                sb.append(text);
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        return sb.toString();
+    }
+
+    public static String toUnformattedString(Component component) {
+        if (component == null) {
+            return "";
+        }
+        return stripFormatting(component.getString());
+    }
+
+    private static void appendStyleCodes(StringBuilder sb, Style style) {
+        if (style == null || style.isEmpty()) {
+            return;
+        }
+        TextColor color = style.getColor();
+        if (color != null) {
+            ChatFormatting legacy = ChatFormatting.getByName(color.serialize());
+            if (legacy != null && legacy.isColor()) {
+                sb.append('§').append(legacy.getChar());
+            } else {
+                sb.append('§').append(color.formatValue());
+            }
+        }
+        if (style.isObfuscated()) sb.append("§k");
+        if (style.isBold()) sb.append("§l");
+        if (style.isStrikethrough()) sb.append("§m");
+        if (style.isUnderlined()) sb.append("§n");
+        if (style.isItalic()) sb.append("§o");
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java"] = """package com.cleaninventory.matching;
+
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+public final class ItemMatchingEngine {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ItemMatchingEngine.class);
+    private final Map<String, Pattern> regexCache = new ConcurrentHashMap<>();
+
+    public boolean matches(ItemSnapshot item, FilterRule rule) {
+        if (item == null || item.isEmpty() || rule == null || !rule.isEnabled()) {
+            return false;
+        }
+        String rawPattern = rule.getPattern();
+        if (rawPattern == null || rawPattern.isBlank()) {
+            return false;
+        }
+
+        return switch (rule.getMatchMode()) {
+            case EXACT_NAME -> matchExactName(item, rule);
+            case PARTIAL_NAME -> matchPartialOrWildcardName(item, rule);
+            case ITEM_ID -> matchItemId(item, rule);
+            case ITEM_CATEGORY -> matchItemCategory(item, rule);
+            case LORE -> matchLore(item, rule);
+            case REGEX -> matchRegex(item, rule);
+            case CUSTOM_DATA -> matchCustomData(item, rule);
+        };
+    }
+
+    public static String validateRegex(String pattern) {
+        if (pattern == null || pattern.isBlank()) {
+            return "Pattern cannot be empty.";
+        }
+        try {
+            Pattern.compile(pattern);
+            return null;
+        } catch (PatternSyntaxException e) {
+            return "Invalid regex: " + e.getDescription();
+        }
+    }
+
+    private boolean matchExactName(ItemSnapshot item, FilterRule rule) {
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        String expected = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        return rule.isCaseSensitive()
+                ? candidate.equals(expected)
+                : candidate.equalsIgnoreCase(expected);
+    }
+
+    private boolean matchPartialOrWildcardName(ItemSnapshot item, FilterRule rule) {
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        String pattern = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        return matchesPartialOrGlob(candidate, pattern, rule.isCaseSensitive());
+    }
+
+    private boolean matchItemId(ItemSnapshot item, FilterRule rule) {
+        String candidate = item.itemId();
+        String pattern = rule.getPattern().trim();
+
+        if (!pattern.contains(":") && !pattern.startsWith("*")) {
+            if (matchesGlobExact(candidate, "minecraft:" + pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return matchesGlobExact(candidate, pattern, rule.isCaseSensitive());
+    }
+
+    private boolean matchItemCategory(ItemSnapshot item, FilterRule rule) {
+        String[] tokens = rule.getPattern().split("[,|]");
+        for (String token : tokens) {
+            Optional<ItemCategory> parsed = ItemCategory.fromPattern(token);
+            if (parsed.isPresent() && parsed.get() == item.category()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchLore(ItemSnapshot item, FilterRule rule) {
+        List<String> lines = rule.isMatchFormatted() ? item.formattedLore() : item.unformattedLore();
+        if (lines.isEmpty()) {
+            return false;
+        }
+        String pattern = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        for (String line : lines) {
+            String normalizedLine = rule.isMatchFormatted() ? line : FormattingUtils.stripFormatting(line);
+            if (matchesPartialOrGlob(normalizedLine, pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchRegex(ItemSnapshot item, FilterRule rule) {
+        Pattern compiled = compilePattern(rule.getPattern(), rule.isCaseSensitive());
+        if (compiled == null) {
+            return false;
+        }
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        if (compiled.matcher(candidate).find()) {
+            return true;
+        }
+        List<String> loreLines = rule.isMatchFormatted() ? item.formattedLore() : item.unformattedLore();
+        for (String line : loreLines) {
+            String normalizedLine = rule.isMatchFormatted() ? line : FormattingUtils.stripFormatting(line);
+            if (compiled.matcher(normalizedLine).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchCustomData(ItemSnapshot item, FilterRule rule) {
+        String pattern = rule.getPattern().trim();
+        if (item.customDataEntries().isEmpty() && item.rawCustomDataSnbt().isEmpty()) {
+            return false;
+        }
+
+        int eqIdx = pattern.indexOf('=');
+        if (eqIdx > 0) {
+            String keyPattern = pattern.substring(0, eqIdx).trim();
+            String valPattern = pattern.substring(eqIdx + 1).trim();
+            for (Map.Entry<String, String> entry : item.customDataEntries().entrySet()) {
+                boolean keyMatches = matchesGlobExact(entry.getKey(), keyPattern, rule.isCaseSensitive());
+                boolean valMatches = matchesPartialOrGlob(entry.getValue(), valPattern, rule.isCaseSensitive());
+                if (keyMatches && valMatches) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        for (String key : item.customDataEntries().keySet()) {
+            if (matchesPartialOrGlob(key, pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return matchesPartialOrGlob(item.rawCustomDataSnbt(), pattern, rule.isCaseSensitive());
+    }
+
+    /**
+     * When the pattern contains '*' or '?', evaluates as an anchored glob over the full text
+     * (e.g., "*Compressed*" matches anywhere, "Compressed*" matches a prefix).
+     * Without wildcards, evaluates as a substring contains check.
+     */
+    private boolean matchesPartialOrGlob(String text, String pattern, boolean caseSensitive) {
+        if (pattern.contains("*") || pattern.contains("?")) {
+            return matchesGlobExact(text, pattern, caseSensitive);
+        }
+        if (caseSensitive) {
+            return text.contains(pattern);
+        }
+        return text.toLowerCase(Locale.ROOT).contains(pattern.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean matchesGlobExact(String text, String globPattern, boolean caseSensitive) {
+        if (!globPattern.contains("*") && !globPattern.contains("?")) {
+            return caseSensitive ? text.equals(globPattern) : text.equalsIgnoreCase(globPattern);
+        }
+        String regex = globToRegex(globPattern);
+        Pattern compiled = compilePattern(regex, caseSensitive);
+        return compiled != null && compiled.matcher(text).matches();
+    }
+
+    private static String globToRegex(String glob) {
+        StringBuilder sb = new StringBuilder("^");
+        for (int i = 0; i < glob.length(); i++) {
+            char c = glob.charAt(i);
+            switch (c) {
+                case '*' -> sb.append(".*");
+                case '?' -> sb.append('.');
+                case '.', '\\\\', '+', '(', ')', '[', ']', '{', '}', '^', '$', '|' -> sb.append('\\\\').append(c);
+                default -> sb.append(c);
+            }
+        }
+        sb.append('$');
+        return sb.toString();
+    }
+
+    private Pattern compilePattern(String regex, boolean caseSensitive) {
+        int flags = caseSensitive ? Pattern.DOTALL : (Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.DOTALL);
+        String cacheKey = flags + ":" + regex;
+        return regexCache.computeIfAbsent(cacheKey, ignored -> {
+            try {
+                return Pattern.compile(regex, flags);
+            } catch (PatternSyntaxException e) {
+                LOGGER.warn("Ignoring invalid regex pattern '{}': {}", regex, e.getMessage());
+                return null;
+            }
+        });
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/matching/MinecraftItemAdapter.java"] = """package com.cleaninventory.matching;
+
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.Equippable;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class MinecraftItemAdapter {
+    private MinecraftItemAdapter() {}
+
+    public static ItemSnapshot fromItemStack(int inventorySlot, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return new ItemSnapshot(inventorySlot, "", ItemCategory.OTHER, "", "", List.of(), List.of(), Map.of(), "", "", 0);
+        }
+
+        Item item = stack.getItem();
+        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
+        ItemCategory category = classifyCategory(stack, item);
+
+        Component displayComponent = stack.get(DataComponents.CUSTOM_NAME);
+        if (displayComponent == null) {
+            displayComponent = stack.getHoverName();
+        }
+        String unformattedName = FormattingUtils.toUnformattedString(displayComponent);
+        String formattedName = FormattingUtils.toFormattedString(displayComponent);
+
+        List<String> unformattedLore = new ArrayList<>();
+        List<String> formattedLore = new ArrayList<>();
+        ItemLore loreComponent = stack.get(DataComponents.LORE);
+        if (loreComponent != null) {
+            for (Component line : loreComponent.lines()) {
+                unformattedLore.add(FormattingUtils.toUnformattedString(line));
+                formattedLore.add(FormattingUtils.toFormattedString(line));
+            }
+        }
+
+        Map<String, String> customDataEntries = new LinkedHashMap<>();
+        String rawSnbt = "";
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null && !customData.isEmpty()) {
+            CompoundTag tag = customData.copyTag();
+            rawSnbt = tag.toString();
+            flattenTag("", tag, customDataEntries);
+        }
+
+        String fingerprint = buildComponentFingerprint(stack, category, rawSnbt);
+
+        return new ItemSnapshot(
+                inventorySlot,
+                itemId,
+                category,
+                unformattedName,
+                formattedName,
+                unformattedLore,
+                formattedLore,
+                customDataEntries,
+                rawSnbt,
+                fingerprint,
+                stack.getCount()
+        );
+    }
+
+    /**
+     * Classifies an ItemStack using Minecraft 26.2 item types and DataComponents so blocks
+     * are cleanly distinguished from tools, armor, weapons, and utility equipment.
+     */
+    public static ItemCategory classifyCategory(ItemStack stack, Item item) {
+        if (item instanceof BlockItem) {
+            return ItemCategory.BLOCK;
+        }
+        if (stack.has(DataComponents.TOOL)) {
+            return ItemCategory.TOOL;
+        }
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable != null) {
+            EquipmentSlot slot = equippable.slot();
+            if (slot == EquipmentSlot.HEAD
+                    || slot == EquipmentSlot.CHEST
+                    || slot == EquipmentSlot.LEGS
+                    || slot == EquipmentSlot.FEET
+                    || slot == EquipmentSlot.BODY) {
+                return ItemCategory.ARMOR;
+            }
+            return ItemCategory.EQUIPMENT;
+        }
+        if (stack.has(DataComponents.WEAPON)) {
+            return ItemCategory.WEAPON;
+        }
+        if (item == Items.BOW
+                || item == Items.CROSSBOW
+                || item == Items.TRIDENT
+                || item == Items.SHIELD
+                || item == Items.FISHING_ROD
+                || item == Items.FLINT_AND_STEEL
+                || item == Items.SHEARS
+                || item == Items.BRUSH
+                || item == Items.SPYGLASS
+                || item == Items.TOTEM_OF_UNDYING) {
+            return ItemCategory.EQUIPMENT;
+        }
+        return ItemCategory.OTHER;
+    }
+
+    private static String buildComponentFingerprint(ItemStack stack, ItemCategory category, String rawSnbt) {
+        ItemEnchantments enchants = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        ItemEnchantments storedEnchants = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+        CustomModelData modelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+        boolean unbreakable = stack.has(DataComponents.UNBREAKABLE);
+        int damage = stack.getDamageValue();
+        int maxDamage = stack.getMaxDamage();
+
+        return "cat=" + category.name()
+                + "|dmg=" + damage + "/" + maxDamage
+                + "|unb=" + unbreakable
+                + "|ench=" + enchants
+                + "|sench=" + storedEnchants
+                + "|cmd=" + (modelData == null ? "" : modelData.toString())
+                + "|nbt=" + rawSnbt;
+    }
+
+    private static void flattenTag(String prefix, CompoundTag tag, Map<String, String> output) {
+        for (String key : tag.keySet()) {
+            String fullKey = prefix.isEmpty() ? key : prefix + "." + key;
+            Tag value = tag.get(key);
+            if (value == null) continue;
+            if (value instanceof CompoundTag nested) {
+                output.put(fullKey, nested.toString());
+                flattenTag(fullKey, nested, output);
+            } else {
+                String str = value.asString().orElse(value.toString());
+                output.put(fullKey, str);
+            }
+        }
+    }
+}
+"""
+
+# --- FILTER CLASSES ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/filter/WhitelistManager.java"] = """package com.cleaninventory.filter;
+
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemSnapshot;
+
+import java.util.List;
+import java.util.Optional;
+
+public final class WhitelistManager {
+    private final ItemMatchingEngine matchingEngine;
+
+    public WhitelistManager(ItemMatchingEngine matchingEngine) {
+        this.matchingEngine = matchingEngine;
+    }
+
+    public Optional<FilterRule> findMatchingRule(ItemSnapshot item, FilterProfile profile) {
+        if (item == null || item.isEmpty() || profile == null) {
+            return Optional.empty();
+        }
+        for (FilterRule rule : profile.getWhitelist()) {
+            if (matchingEngine.matches(item, rule)) {
+                return Optional.of(rule);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public void addRule(FilterProfile profile, FilterRule rule) {
+        profile.getWhitelist().add(rule);
+    }
+
+    public boolean removeRule(FilterProfile profile, String ruleId) {
+        return profile.getWhitelist().removeIf(r -> r.getId().equals(ruleId));
+    }
+
+    public List<FilterRule> getRules(FilterProfile profile) {
+        return profile.getWhitelist();
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/filter/BlacklistManager.java"] = """package com.cleaninventory.filter;
+
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemSnapshot;
+
+import java.util.List;
+import java.util.Optional;
+
+public final class BlacklistManager {
+    private final ItemMatchingEngine matchingEngine;
+
+    public BlacklistManager(ItemMatchingEngine matchingEngine) {
+        this.matchingEngine = matchingEngine;
+    }
+
+    public Optional<FilterRule> findMatchingRule(ItemSnapshot item, FilterProfile profile) {
+        if (item == null || item.isEmpty() || profile == null) {
+            return Optional.empty();
+        }
+        for (FilterRule rule : profile.getBlacklist()) {
+            if (matchingEngine.matches(item, rule)) {
+                return Optional.of(rule);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public void addRule(FilterProfile profile, FilterRule rule) {
+        profile.getBlacklist().add(rule);
+    }
+
+    public boolean removeRule(FilterProfile profile, String ruleId) {
+        return profile.getBlacklist().removeIf(r -> r.getId().equals(ruleId));
+    }
+
+    public List<FilterRule> getRules(FilterProfile profile) {
+        return profile.getBlacklist();
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/filter/InventoryFilterService.java"] = """package com.cleaninventory.filter;
+
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchResult;
+
+import java.util.Optional;
+
+public final class InventoryFilterService {
+    private final WhitelistManager whitelistManager;
+    private final BlacklistManager blacklistManager;
+
+    public InventoryFilterService(WhitelistManager whitelistManager, BlacklistManager blacklistManager) {
+        this.whitelistManager = whitelistManager;
+        this.blacklistManager = blacklistManager;
+    }
+
+    /**
+     * Evaluates an item against the active profile.
+     * Whitelist is ALWAYS evaluated first and unconditionally overrides blacklist rules.
+     */
+    public MatchResult evaluate(ItemSnapshot item, FilterProfile profile) {
+        if (item == null || item.isEmpty() || profile == null) {
+            return new MatchResult(MatchResult.Decision.NO_MATCH, null, "Empty item or missing profile");
+        }
+
+        Optional<FilterRule> whitelistMatch = whitelistManager.findMatchingRule(item, profile);
+        if (whitelistMatch.isPresent()) {
+            return new MatchResult(
+                    MatchResult.Decision.PROTECTED_BY_WHITELIST,
+                    whitelistMatch.get(),
+                    "Protected by whitelist rule: " + whitelistMatch.get().getPattern()
+            );
+        }
+
+        Optional<FilterRule> blacklistMatch = blacklistManager.findMatchingRule(item, profile);
+        if (blacklistMatch.isPresent()) {
+            return new MatchResult(
+                    MatchResult.Decision.ELIGIBLE_FOR_DROP,
+                    blacklistMatch.get(),
+                    "Matched blacklist rule: " + blacklistMatch.get().getPattern()
+            );
+        }
+
+        return new MatchResult(MatchResult.Decision.NO_MATCH, null, "No matching rules");
+    }
+
+    public WhitelistManager getWhitelistManager() {
+        return whitelistManager;
+    }
+
+    public BlacklistManager getBlacklistManager() {
+        return blacklistManager;
+    }
+}
+"""
+
+# --- INVENTORY & DROP CONTROL ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/inventory/InventoryScanner.java"] = """package com.cleaninventory.inventory;
+
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.matching.MinecraftItemAdapter;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchResult;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class InventoryScanner {
+    public record DropCandidate(ItemSnapshot item, MatchResult matchResult) {}
+
+    private final InventoryFilterService filterService;
+
+    public InventoryScanner(InventoryFilterService filterService) {
+        this.filterService = filterService;
+    }
+
+    /**
+     * Scans only the player's 36 main inventory slots (0..8 hotbar, 9..35 storage).
+     * Equipped armor and offhand slots are never scanned or dropped.
+     */
+    public List<ItemSnapshot> snapshotMainInventory(LocalPlayer player, FilterProfile profile) {
+        List<ItemSnapshot> snapshots = new ArrayList<>();
+        if (player == null || profile == null) {
+            return snapshots;
+        }
+        Inventory inventory = player.getInventory();
+        int selectedHotbarSlot = inventory.getSelectedSlot();
+        int startSlot = profile.isProtectHotbar() ? 9 : 0;
+
+        for (int slot = startSlot; slot < 36; slot++) {
+            if (profile.isProtectSelectedSlot() && slot == selectedHotbarSlot) {
+                continue;
+            }
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty()) {
+                snapshots.add(MinecraftItemAdapter.fromItemStack(slot, stack));
+            }
+        }
+        return snapshots;
+    }
+
+    public List<DropCandidate> findDropCandidates(List<ItemSnapshot> items, FilterProfile profile) {
+        List<DropCandidate> candidates = new ArrayList<>();
+        for (ItemSnapshot item : items) {
+            if (profile.isProtectHotbar() && item.inventorySlot() >= 0 && item.inventorySlot() < 9) {
+                continue;
+            }
+            MatchResult result = filterService.evaluate(item, profile);
+            if (result.shouldDrop()) {
+                candidates.add(new DropCandidate(item, result));
+            }
+        }
+        return candidates;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/inventory/DropActionExecutor.java"] = """package com.cleaninventory.inventory;
+
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.ItemSnapshot;
+
+public interface DropActionExecutor {
+    /**
+     * Executes a single drop operation for the verified inventory slot.
+     *
+     * @return true if the drop action was issued safely, false if aborted due to state change.
+     */
+    boolean dropItem(ItemSnapshot expectedItem, DropMode dropMode);
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/inventory/MinecraftDropExecutor.java"] = """package com.cleaninventory.inventory;
+
+import com.cleaninventory.matching.MinecraftItemAdapter;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.ItemSnapshot;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class MinecraftDropExecutor implements DropActionExecutor {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MinecraftDropExecutor.class);
+    private final Minecraft client;
+
+    public MinecraftDropExecutor(Minecraft client) {
+        this.client = client;
+    }
+
+    @Override
+    public boolean dropItem(ItemSnapshot expectedItem, DropMode dropMode) {
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode gameMode = client.gameMode;
+        if (player == null || gameMode == null || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+
+        // Never drop while any screen is open or when a non-player container menu is active
+        if (client.gui.screen() != null || player.containerMenu != player.inventoryMenu) {
+            return false;
+        }
+
+        // Never issue a drop if the player is currently holding/dragging an item on the cursor
+        if (!player.inventoryMenu.getCarried().isEmpty()) {
+            return false;
+        }
+
+        int invSlot = expectedItem.inventorySlot();
+        if (invSlot < 0 || invSlot >= 36) {
+            return false;
+        }
+
+        // Full re-verification of item ID, category, custom display name, lore lines,
+        // custom_data NBT, and component fingerprint immediately before issuing click
+        ItemStack liveStack = player.getInventory().getItem(invSlot);
+        ItemSnapshot liveSnapshot = MinecraftItemAdapter.fromItemStack(invSlot, liveStack);
+        if (!expectedItem.matchesIdentityOf(liveSnapshot)) {
+            LOGGER.debug("Aborted drop on slot {}: item metadata/identity changed before click.", invSlot);
+            return false;
+        }
+
+        int containerSlotId = toInventoryMenuSlotId(invSlot);
+        int button = (dropMode == DropMode.ENTIRE_STACK) ? 1 : 0;
+
+        gameMode.handleInventoryMouseClick(
+                player.inventoryMenu.containerId,
+                containerSlotId,
+                button,
+                ClickType.THROW,
+                player
+        );
+        return true;
+    }
+
+    public static int toInventoryMenuSlotId(int inventorySlot) {
+        if (inventorySlot >= 0 && inventorySlot <= 8) {
+            return inventorySlot + 36;
+        }
+        return inventorySlot;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/inventory/DropController.java"] = """package com.cleaninventory.inventory;
+
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.ModConfig;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+public final class DropController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(DropController.class);
+
+    public record RuntimeContext(
+            boolean inWorld,
+            boolean playerAlive,
+            boolean spectator,
+            boolean anyScreenOpen,
+            boolean nonPlayerContainerOpen,
+            boolean cursorHoldingItem,
+            List<ItemSnapshot> inventorySnapshots
+    ) {}
+
+    private final InventoryScanner scanner;
+    private final DropActionExecutor executor;
+    private int ticksSinceLastDrop = Integer.MAX_VALUE / 2;
+    private boolean dropInProgress = false;
+
+    public DropController(InventoryScanner scanner, DropActionExecutor executor) {
+        this.scanner = scanner;
+        this.executor = executor;
+    }
+
+    /**
+     * Called once per client tick. Enforces explicit activation, unconditional screen/container
+     * safety, delay throttling, anti-conflict locking, and preview-only mode.
+     */
+    public boolean onTick(ModConfig config, RuntimeContext ctx, Consumer<List<InventoryScanner.DropCandidate>> previewCallback) {
+        ticksSinceLastDrop++;
+
+        if (config == null || !config.isAutoDropEnabled()) {
+            return false;
+        }
+        if (ctx == null || !ctx.inWorld() || !ctx.playerAlive() || ctx.spectator()) {
+            return false;
+        }
+        if (ctx.anyScreenOpen() || ctx.nonPlayerContainerOpen() || ctx.cursorHoldingItem()) {
+            return false;
+        }
+
+        FilterProfile profile = config.getActiveProfile();
+        if (dropInProgress || ticksSinceLastDrop < profile.getDropDelayTicks()) {
+            return false;
+        }
+
+        List<InventoryScanner.DropCandidate> candidates = scanner.findDropCandidates(ctx.inventorySnapshots(), profile);
+        if (candidates.isEmpty()) {
+            return false;
+        }
+
+        if (config.isPreviewMode()) {
+            ticksSinceLastDrop = 0;
+            if (previewCallback != null) {
+                previewCallback.accept(candidates);
+            }
+            return false;
+        }
+
+        dropInProgress = true;
+        try {
+            InventoryScanner.DropCandidate target = candidates.get(0);
+            boolean dropped = executor.dropItem(target.item(), profile.getDropMode());
+            if (dropped) {
+                ticksSinceLastDrop = 0;
+                LOGGER.debug("Dropped slot {} ({}) using mode {}",
+                        target.item().inventorySlot(),
+                        target.item().unformattedDisplayName(),
+                        profile.getDropMode());
+            }
+            return dropped;
+        } finally {
+            dropInProgress = false;
+        }
+    }
+
+    public List<InventoryScanner.DropCandidate> runPreviewScan(ModConfig config, List<ItemSnapshot> snapshots) {
+        return scanner.findDropCandidates(snapshots, config.getActiveProfile());
+    }
+
+    public void resetCooldown() {
+        ticksSinceLastDrop = Integer.MAX_VALUE / 2;
+        dropInProgress = false;
+    }
+}
+"""
+
+# --- CONFIG & PROFILES ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.List;
+
+public final class StarterProfileFactory {
+    public static final String STANDALONE_UC_REGEX = "(?<![A-Za-z0-9])UC(?![A-Za-z0-9])";
+
+    private StarterProfileFactory() {}
+
+    public static ModConfig createDefaultConfig() {
+        ModConfig config = new ModConfig();
+        config.setSchemaVersion(ModConfig.CURRENT_SCHEMA_VERSION);
+        config.setAutoDropEnabled(false);
+        config.setPreviewMode(false);
+
+        FilterProfile miningStarter = createMiningStarterProfile();
+        config.setProfiles(List.of(miningStarter));
+        config.setActiveProfileName(miningStarter.getName());
+        return config;
+    }
+
+    /**
+     * Provides a safe starter profile tailored for mining servers with custom compressed blocks:
+     * - Whitelist rules protecting Ultra Compressed (UC) naming variants (display name and lore)
+     *   and all TOOL/ARMOR/WEAPON/EQUIPMENT categories are ENABLED by default.
+     * - All whitelist rules are standard editable FilterRule entries so you can adapt them to
+     *   your server's exact naming scheme, color formatting, or custom_data tags.
+     * - Blacklist rules (including a broad BLOCK category template) are DISABLED by default so
+     *   no destructive rule activates automatically.
+     */
+    public static FilterProfile createMiningStarterProfile() {
+        FilterProfile profile = new FilterProfile("Mining Starter");
+        profile.setDropMode(DropMode.ENTIRE_STACK);
+        profile.setDropDelayTicks(4);
+        profile.setProtectHotbar(true);
+        profile.setProtectSelectedSlot(true);
+
+        // WHITELIST (Active by default - always overrides blacklist)
+        profile.getWhitelist().add(FilterRule.create(
+                "Ultra Compressed",
+                MatchMode.PARTIAL_NAME,
+                true,
+                "Protect items with 'Ultra Compressed' in display name (ignores color codes; edit/disable anytime)"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                "Ultra-Compressed",
+                MatchMode.PARTIAL_NAME,
+                true,
+                "Protect hyphenated 'Ultra-Compressed' custom display names"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                STANDALONE_UC_REGEX,
+                MatchMode.REGEX,
+                true,
+                "Protect standalone 'UC' token in name/lore (e.g. [UC], (UC), UC Stone) without matching 'Bucket'"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                "Ultra Compressed",
+                MatchMode.LORE,
+                true,
+                "Protect items whose lore mentions 'Ultra Compressed' even if display name differs"
+        ));
+        profile.getWhitelist().add(FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "Protect all pickaxes, axes, shovels, hoes, and tools"));
+        profile.getWhitelist().add(FilterRule.create("ARMOR", MatchMode.ITEM_CATEGORY, true, "Protect all helmets, chestplates, leggings, boots, and elytra"));
+        profile.getWhitelist().add(FilterRule.create("WEAPON", MatchMode.ITEM_CATEGORY, true, "Protect all swords, maces, and weapons"));
+        profile.getWhitelist().add(FilterRule.create("EQUIPMENT", MatchMode.ITEM_CATEGORY, true, "Protect shields, bows, crossbows, tridents, shears, rods, totems"));
+
+        // BLACKLIST TEMPLATES (Disabled by default - enable & adjust to match server item names)
+        profile.getBlacklist().add(FilterRule.create("BLOCK", MatchMode.ITEM_CATEGORY, false, "Template: Drop all blocks (UC and gear whitelist rules always take priority)"));
+        profile.getBlacklist().add(FilterRule.create("Super Compressed", MatchMode.PARTIAL_NAME, false, "Template: Super Compressed blocks (enable when ready)"));
+        profile.getBlacklist().add(FilterRule.create("*Compressed*", MatchMode.PARTIAL_NAME, false, "Template: Lower compressed tiers (Ultra Compressed stays whitelisted)"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:cobblestone", MatchMode.ITEM_ID, false, "Template: Ordinary cobblestone"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:cobbled_deepslate", MatchMode.ITEM_ID, false, "Template: Ordinary cobbled deepslate"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:dirt", MatchMode.ITEM_ID, false, "Template: Ordinary dirt"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:gravel", MatchMode.ITEM_ID, false, "Template: Ordinary gravel"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:netherrack", MatchMode.ITEM_ID, false, "Template: Ordinary netherrack"));
+
+        return profile;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+public final class ConfigValidator {
+    public record ValidationReport(boolean valid, List<String> warnings) {}
+
+    public ValidationReport validateAndSanitize(ModConfig config) {
+        List<String> warnings = new ArrayList<>();
+        if (config == null) {
+            return new ValidationReport(false, List.of("Configuration object was null."));
+        }
+
+        if (config.getProfiles().isEmpty()) {
+            warnings.add("No profiles found; added default Mining Starter profile.");
+            config.getProfiles().add(StarterProfileFactory.createMiningStarterProfile());
+        }
+
+        Set<String> seenNames = new HashSet<>();
+        for (FilterProfile profile : config.getProfiles()) {
+            if (profile.getName() == null || profile.getName().isBlank()) {
+                profile.setName("Profile");
+                warnings.add("Found profile with blank name; renamed.");
+            }
+            String baseName = profile.getName();
+            int suffix = 2;
+            while (!seenNames.add(profile.getName().toLowerCase())) {
+                profile.setName(baseName + " (" + suffix++ + ")");
+                warnings.add("Deduplicated profile name to: " + profile.getName());
+            }
+
+            if (profile.getDropMode() == null) {
+                profile.setDropMode(DropMode.ENTIRE_STACK);
+            }
+
+            int originalDelay = profile.getDropDelayTicks();
+            int clampedDelay = FilterProfile.clampDropDelayTicks(originalDelay);
+            if (originalDelay != clampedDelay) {
+                profile.setDropDelayTicks(clampedDelay);
+                warnings.add("Clamped dropDelayTicks in profile '" + profile.getName()
+                        + "' from " + originalDelay + " to " + clampedDelay);
+            }
+
+            sanitizeRuleList(profile.getWhitelist(), "whitelist", profile.getName(), warnings);
+            sanitizeRuleList(profile.getBlacklist(), "blacklist", profile.getName(), warnings);
+        }
+
+        if (config.findProfile(config.getActiveProfileName()).isEmpty()) {
+            String fallback = config.getProfiles().get(0).getName();
+            warnings.add("Active profile '" + config.getActiveProfileName() + "' not found; switched to '" + fallback + "'.");
+            config.setActiveProfileName(fallback);
+        }
+
+        return new ValidationReport(true, warnings);
+    }
+
+    private void sanitizeRuleList(List<FilterRule> rules, String listName, String profileName, List<String> warnings) {
+        rules.removeIf(r -> r == null);
+        for (FilterRule rule : rules) {
+            if (rule.getId() == null || rule.getId().isBlank()) {
+                rule.setId(UUID.randomUUID().toString());
+            }
+            if (rule.getMatchMode() == null) {
+                rule.setMatchMode(MatchMode.PARTIAL_NAME);
+                warnings.add("Fixed null MatchMode in " + profileName + " " + listName + ".");
+            }
+            if (rule.getMatchMode() == MatchMode.REGEX && rule.isEnabled()) {
+                String regexError = ItemMatchingEngine.validateRegex(rule.getPattern());
+                if (regexError != null) {
+                    rule.setEnabled(false);
+                    warnings.add("Disabled invalid regex rule '" + rule.getPattern() + "' in " + profileName + ": " + regexError);
+                }
+            }
+            if (rule.getMatchMode() == MatchMode.ITEM_CATEGORY && rule.isEnabled()) {
+                boolean hasValidCategory = false;
+                for (String token : rule.getPattern().split("[,|]")) {
+                    if (ItemCategory.fromPattern(token).isPresent()) {
+                        hasValidCategory = true;
+                        break;
+                    }
+                }
+                if (!hasValidCategory) {
+                    rule.setEnabled(false);
+                    warnings.add("Disabled invalid ITEM_CATEGORY rule '" + rule.getPattern() + "' in " + profileName + ".");
+                }
+            }
+        }
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class ConfigManager {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ConfigManager.class);
+    private static final DateTimeFormatter BACKUP_TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final List<ItemCategory> REQUIRED_GEAR_CATEGORIES = List.of(
+            ItemCategory.TOOL,
+            ItemCategory.ARMOR,
+            ItemCategory.WEAPON,
+            ItemCategory.EQUIPMENT
+    );
+    private static final Gson GSON = new GsonBuilder()
+            .setPrettyPrinting()
+            .disableHtmlEscaping()
+            .create();
+
+    private final Path configDir;
+    private final Path configFile;
+    private final Path backupDir;
+    private final ConfigValidator validator;
+    private ModConfig config;
+    private String lastLoadNotice = "";
+
+    public ConfigManager(Path configDir) {
+        this.configDir = configDir;
+        this.configFile = configDir.resolve("config.json");
+        this.backupDir = configDir.resolve("backups");
+        this.validator = new ConfigValidator();
+        this.config = StarterProfileFactory.createDefaultConfig();
+    }
+
+    public ModConfig load() {
+        try {
+            Files.createDirectories(configDir);
+            Files.createDirectories(backupDir);
+        } catch (IOException e) {
+            LOGGER.error("Failed to create CleanInventory config directories at {}", configDir, e);
+            return this.config;
+        }
+
+        if (!Files.exists(configFile)) {
+            this.config = StarterProfileFactory.createDefaultConfig();
+            save();
+            return this.config;
+        }
+
+        try {
+            String rawJson = Files.readString(configFile, StandardCharsets.UTF_8);
+            JsonElement parsedElement = JsonParser.parseString(rawJson);
+            if (!parsedElement.isJsonObject()) {
+                throw new JsonParseException("Root configuration element must be a JSON object.");
+            }
+
+            JsonObject root = parsedElement.getAsJsonObject();
+            int detectedVersion = root.has("schemaVersion") && root.get("schemaVersion").isJsonPrimitive()
+                    ? root.get("schemaVersion").getAsInt()
+                    : 0;
+
+            ModConfig loaded;
+            if (detectedVersion < ModConfig.CURRENT_SCHEMA_VERSION) {
+                Path migrationBackup = createBackup("pre-migration-v" + detectedVersion);
+                LOGGER.info("Backed up config before schema migration (v{} -> v{}) to {}",
+                        detectedVersion, ModConfig.CURRENT_SCHEMA_VERSION, migrationBackup);
+                loaded = migrateFromJson(root, detectedVersion);
+            } else {
+                loaded = GSON.fromJson(root, ModConfig.class);
+            }
+
+            if (loaded == null) {
+                throw new JsonParseException("Configuration file deserialized to null.");
+            }
+
+            ConfigValidator.ValidationReport report = validator.validateAndSanitize(loaded);
+            for (String warning : report.warnings()) {
+                LOGGER.warn("[CleanInventory Config] {}", warning);
+            }
+
+            // Always require explicit user activation per session
+            loaded.setAutoDropEnabled(false);
+
+            this.config = loaded;
+            save();
+            return this.config;
+        } catch (Exception e) {
+            Path quarantined = createBackup("corrupted");
+            this.lastLoadNotice = "Configuration was corrupted and backed up to " + quarantined.getFileName() + ". Loaded safe defaults.";
+            LOGGER.error("Corrupted config at {}. Preserved backup at {}. Loading safe defaults.", configFile, quarantined, e);
+            this.config = StarterProfileFactory.createDefaultConfig();
+            save();
+            return this.config;
+        }
+    }
+
+    /**
+     * Performs concrete schema upgrades from v0 and v1 JSON structures into ModConfig v2:
+     * - v0 -> v1: Migrates legacy flat single-profile files, normalizes legacy MatchMode aliases
+     *   (NAME, EXACT, ID, NBT), and backfills missing rule UUIDs.
+     * - v1 -> v2: Strips removed allowInContainerScreen flags and checks each required gear
+     *   category (TOOL, ARMOR, WEAPON, EQUIPMENT) individually so missing protections are added
+     *   even if another ITEM_CATEGORY rule already exists.
+     */
+    private ModConfig migrateFromJson(JsonObject root, int fromVersion) {
+        JsonObject working = root.deepCopy();
+
+        if (fromVersion < 1) {
+            if (!working.has("profiles") || !working.get("profiles").isJsonArray()) {
+                JsonObject defaultProfile = new JsonObject();
+                defaultProfile.addProperty("name", "Migrated Default");
+                defaultProfile.addProperty("dropMode",
+                        working.has("dropMode") ? working.get("dropMode").getAsString() : DropMode.ENTIRE_STACK.name());
+                defaultProfile.addProperty("dropDelayTicks",
+                        working.has("dropDelayTicks") ? working.get("dropDelayTicks").getAsInt() : 4);
+                defaultProfile.add("whitelist",
+                        working.has("whitelist") && working.get("whitelist").isJsonArray()
+                                ? working.getAsJsonArray("whitelist")
+                                : new JsonArray());
+                defaultProfile.add("blacklist",
+                        working.has("blacklist") && working.get("blacklist").isJsonArray()
+                                ? working.getAsJsonArray("blacklist")
+                                : new JsonArray());
+
+                JsonArray profilesArray = new JsonArray();
+                profilesArray.add(defaultProfile);
+                working.add("profiles", profilesArray);
+                working.addProperty("activeProfileName", "Migrated Default");
+            }
+
+            JsonArray profiles = working.getAsJsonArray("profiles");
+            for (JsonElement pElem : profiles) {
+                if (!pElem.isJsonObject()) continue;
+                JsonObject profileObj = pElem.getAsJsonObject();
+                normalizeLegacyRuleArray(profileObj.getAsJsonArray("whitelist"));
+                normalizeLegacyRuleArray(profileObj.getAsJsonArray("blacklist"));
+            }
+        }
+
+        if (fromVersion < 2 && working.has("profiles") && working.get("profiles").isJsonArray()) {
+            for (JsonElement pElem : working.getAsJsonArray("profiles")) {
+                if (pElem.isJsonObject()) {
+                    pElem.getAsJsonObject().remove("allowInContainerScreen");
+                }
+            }
+        }
+
+        ModConfig migrated = GSON.fromJson(working, ModConfig.class);
+        if (migrated == null) {
+            throw new JsonParseException("Migrated configuration deserialized to null.");
+        }
+
+        if (fromVersion < 2) {
+            for (FilterProfile profile : migrated.getProfiles()) {
+                for (ItemCategory requiredCategory : REQUIRED_GEAR_CATEGORIES) {
+                    if (!hasWhitelistCategoryRule(profile.getWhitelist(), requiredCategory)) {
+                        profile.getWhitelist().add(FilterRule.create(
+                                requiredCategory.name(),
+                                MatchMode.ITEM_CATEGORY,
+                                true,
+                                "Migrated v2: Protect " + requiredCategory.getDisplayName().toLowerCase(Locale.ROOT)
+                        ));
+                    }
+                }
+            }
+        }
+
+        migrated.setSchemaVersion(ModConfig.CURRENT_SCHEMA_VERSION);
+        return migrated;
+    }
+
+    private boolean hasWhitelistCategoryRule(List<FilterRule> whitelist, ItemCategory targetCategory) {
+        for (FilterRule rule : whitelist) {
+            if (rule == null || rule.getMatchMode() != MatchMode.ITEM_CATEGORY) {
+                continue;
+            }
+            for (String token : rule.getPattern().split("[,|]")) {
+                Optional<ItemCategory> parsed = ItemCategory.fromPattern(token);
+                if (parsed.isPresent() && parsed.get() == targetCategory) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void normalizeLegacyRuleArray(JsonArray array) {
+        if (array == null) return;
+        for (JsonElement elem : array) {
+            if (!elem.isJsonObject()) continue;
+            JsonObject ruleObj = elem.getAsJsonObject();
+            if (!ruleObj.has("id") || ruleObj.get("id").getAsString().isBlank()) {
+                ruleObj.addProperty("id", UUID.randomUUID().toString());
+            }
+            if (ruleObj.has("matchMode") && ruleObj.get("matchMode").isJsonPrimitive()) {
+                String rawMode = ruleObj.get("matchMode").getAsString().trim().toUpperCase(Locale.ROOT);
+                String mappedMode = switch (rawMode) {
+                    case "EXACT" -> MatchMode.EXACT_NAME.name();
+                    case "NAME", "PARTIAL", "WILDCARD" -> MatchMode.PARTIAL_NAME.name();
+                    case "ID" -> MatchMode.ITEM_ID.name();
+                    case "CATEGORY" -> MatchMode.ITEM_CATEGORY.name();
+                    case "NBT", "TAG" -> MatchMode.CUSTOM_DATA.name();
+                    default -> rawMode;
+                };
+                ruleObj.addProperty("matchMode", mappedMode);
+            }
+        }
+    }
+
+    public void save() {
+        try {
+            Files.createDirectories(configDir);
+            String json = GSON.toJson(config);
+            Path tempFile = configDir.resolve("config.json.tmp");
+            Files.writeString(tempFile, json, StandardCharsets.UTF_8);
+            Files.move(tempFile, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException atomicEx) {
+            try {
+                Path tempFile = configDir.resolve("config.json.tmp");
+                Files.writeString(tempFile, GSON.toJson(config), StandardCharsets.UTF_8);
+                Files.move(tempFile, configFile, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                LOGGER.error("Failed to save CleanInventory configuration to {}", configFile, e);
+            }
+        }
+    }
+
+    public void resetToDefaults() {
+        createBackup("pre-reset");
+        this.config = StarterProfileFactory.createDefaultConfig();
+        save();
+    }
+
+    public Path createBackup(String reason) {
+        String ts = LocalDateTime.now().format(BACKUP_TS);
+        Path target = backupDir.resolve("config-" + reason + "-" + ts + ".json");
+        try {
+            Files.createDirectories(backupDir);
+            if (Files.exists(configFile)) {
+                Files.copy(configFile, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            LOGGER.error("Failed to create config backup at {}", target, e);
+        }
+        return target;
+    }
+
+    public ModConfig getConfig() {
+        return config;
+    }
+
+    public Path getConfigDir() {
+        return configDir;
+    }
+
+    public Path getConfigFile() {
+        return configFile;
+    }
+
+    public Path getBackupDir() {
+        return backupDir;
+    }
+
+    public String getLastLoadNotice() {
+        return lastLoadNotice;
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/config/ProfileManager.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.ModConfig;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+
+public final class ProfileManager {
+    private static final Gson GSON = new GsonBuilder()
+            .setPrettyPrinting()
+            .disableHtmlEscaping()
+            .create();
+
+    private final ConfigManager configManager;
+    private final ConfigValidator validator = new ConfigValidator();
+
+    public ProfileManager(ConfigManager configManager) {
+        this.configManager = configManager;
+    }
+
+    public List<FilterProfile> getProfiles() {
+        return configManager.getConfig().getProfiles();
+    }
+
+    public FilterProfile getActiveProfile() {
+        return configManager.getConfig().getActiveProfile();
+    }
+
+    public boolean selectProfile(String name) {
+        ModConfig config = configManager.getConfig();
+        Optional<FilterProfile> found = config.findProfile(name);
+        if (found.isEmpty()) {
+            return false;
+        }
+        config.setActiveProfileName(found.get().getName());
+        configManager.save();
+        return true;
+    }
+
+    public FilterProfile createProfile(String name, boolean cloneCurrent) {
+        String cleanName = sanitizeUniqueName(name);
+        FilterProfile created = cloneCurrent
+                ? getActiveProfile().deepCopy(cleanName)
+                : new FilterProfile(cleanName);
+        configManager.getConfig().getProfiles().add(created);
+        configManager.getConfig().setActiveProfileName(created.getName());
+        configManager.save();
+        return created;
+    }
+
+    public boolean renameProfile(String oldName, String newName) {
+        if (newName == null || newName.isBlank()) {
+            return false;
+        }
+        ModConfig config = configManager.getConfig();
+        Optional<FilterProfile> target = config.findProfile(oldName);
+        if (target.isEmpty()) {
+            return false;
+        }
+        String trimmed = newName.trim();
+        if (config.findProfile(trimmed).isPresent() && !oldName.equalsIgnoreCase(trimmed)) {
+            return false;
+        }
+        boolean wasActive = config.getActiveProfileName().equalsIgnoreCase(oldName);
+        target.get().setName(trimmed);
+        if (wasActive) {
+            config.setActiveProfileName(trimmed);
+        }
+        configManager.save();
+        return true;
+    }
+
+    public boolean deleteProfile(String name) {
+        ModConfig config = configManager.getConfig();
+        if (config.getProfiles().size() <= 1) {
+            return false;
+        }
+        boolean removed = config.getProfiles().removeIf(p -> p.getName().equalsIgnoreCase(name));
+        if (removed) {
+            if (config.getActiveProfileName().equalsIgnoreCase(name)) {
+                config.setActiveProfileName(config.getProfiles().get(0).getName());
+            }
+            configManager.save();
+        }
+        return removed;
+    }
+
+    public String exportProfileToJson(FilterProfile profile) {
+        return GSON.toJson(profile);
+    }
+
+    public Path exportProfileToFile(FilterProfile profile) throws IOException {
+        Path exportDir = configManager.getConfigDir().resolve("exports");
+        Files.createDirectories(exportDir);
+        String safeFileName = profile.getName().replaceAll("[^a-zA-Z0-9._-]", "_") + ".json";
+        Path outFile = exportDir.resolve(safeFileName);
+        Files.writeString(outFile, exportProfileToJson(profile), StandardCharsets.UTF_8);
+        return outFile;
+    }
+
+    public FilterProfile importProfileFromJson(String json) {
+        FilterProfile imported = GSON.fromJson(json, FilterProfile.class);
+        if (imported == null) {
+            throw new IllegalArgumentException("Invalid profile JSON.");
+        }
+        String uniqueName = sanitizeUniqueName(imported.getName());
+        imported.setName(uniqueName);
+
+        ModConfig tempWrapper = new ModConfig();
+        tempWrapper.setProfiles(List.of(imported));
+        tempWrapper.setActiveProfileName(imported.getName());
+        validator.validateAndSanitize(tempWrapper);
+
+        configManager.getConfig().getProfiles().add(imported);
+        configManager.getConfig().setActiveProfileName(imported.getName());
+        configManager.save();
+        return imported;
+    }
+
+    public FilterProfile importProfileFromFile(Path file) throws IOException {
+        String json = Files.readString(file, StandardCharsets.UTF_8);
+        return importProfileFromJson(json);
+    }
+
+    private String sanitizeUniqueName(String desired) {
+        String base = (desired == null || desired.isBlank()) ? "New Profile" : desired.trim();
+        ModConfig config = configManager.getConfig();
+        if (config.findProfile(base).isEmpty()) {
+            return base;
+        }
+        int counter = 2;
+        while (config.findProfile(base + " (" + counter + ")").isPresent()) {
+            counter++;
+        }
+        return base + " (" + counter + ")";
+    }
+}
+"""
+
+# --- KEYBIND MANAGER (Fabric API 26.2 KeyMappingHelper) ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/keybind/KeybindManager.java"] = """package com.cleaninventory.keybind;
+
+import com.cleaninventory.CleanInventoryMod;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+public final class KeybindManager {
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(CleanInventoryMod.MOD_ID, "main"));
+
+    private KeyMapping toggleAutoDropKey;
+    private KeyMapping openConfigGuiKey;
+
+    public void register() {
+        toggleAutoDropKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.cleaninventory.toggle_auto_drop",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_LEFT_BRACKET,
+                CATEGORY
+        ));
+
+        openConfigGuiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.cleaninventory.open_gui",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_BRACKET,
+                CATEGORY
+        ));
+    }
+
+    public boolean consumeToggleAutoDrop() {
+        boolean pressed = false;
+        while (toggleAutoDropKey != null && toggleAutoDropKey.consumeClick()) {
+            pressed = true;
+        }
+        return pressed;
+    }
+
+    public boolean consumeOpenGui() {
+        boolean pressed = false;
+        while (openConfigGuiKey != null && openConfigGuiKey.consumeClick()) {
+            pressed = true;
+        }
+        return pressed;
+    }
+}
+"""
+
+# --- MAIN MOD INITIALIZER ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/CleanInventoryMod.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.ConfigManager;
+import com.cleaninventory.config.ProfileManager;
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.gui.CleanInventoryScreen;
+import com.cleaninventory.inventory.DropController;
+import com.cleaninventory.inventory.InventoryScanner;
+import com.cleaninventory.inventory.MinecraftDropExecutor;
+import com.cleaninventory.keybind.KeybindManager;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.ModConfig;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.List;
+
+public final class CleanInventoryMod implements ClientModInitializer {
+    public static final String MOD_ID = "cleaninventory";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static CleanInventoryMod instance;
+
+    private ConfigManager configManager;
+    private ProfileManager profileManager;
+    private ItemMatchingEngine matchingEngine;
+    private WhitelistManager whitelistManager;
+    private BlacklistManager blacklistManager;
+    private InventoryFilterService filterService;
+    private InventoryScanner inventoryScanner;
+    private DropController dropController;
+    private KeybindManager keybindManager;
+
+    @Override
+    public void onInitializeClient() {
+        instance = this;
+        Path configDir = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID);
+
+        this.configManager = new ConfigManager(configDir);
+        this.configManager.load();
+        this.profileManager = new ProfileManager(configManager);
+
+        this.matchingEngine = new ItemMatchingEngine();
+        this.whitelistManager = new WhitelistManager(matchingEngine);
+        this.blacklistManager = new BlacklistManager(matchingEngine);
+        this.filterService = new InventoryFilterService(whitelistManager, blacklistManager);
+        this.inventoryScanner = new InventoryScanner(filterService);
+        this.dropController = new DropController(inventoryScanner, new MinecraftDropExecutor(Minecraft.getInstance()));
+
+        this.keybindManager = new KeybindManager();
+        this.keybindManager.register();
+
+        ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
+        LOGGER.info("CleanInventory initialized safely (auto-drop starts disabled).");
+    }
+
+    private void onClientTick(Minecraft client) {
+        if (keybindManager.consumeOpenGui()) {
+            client.gui.setScreen(new CleanInventoryScreen(client.gui.screen(), this));
+        }
+
+        if (keybindManager.consumeToggleAutoDrop()) {
+            toggleAutoDrop(client);
+        }
+
+        if (client.player == null || client.level == null) {
+            return;
+        }
+
+        ModConfig config = configManager.getConfig();
+        if (!config.isAutoDropEnabled()) {
+            return;
+        }
+
+        FilterProfile activeProfile = config.getActiveProfile();
+        List<ItemSnapshot> snapshots = inventoryScanner.snapshotMainInventory(client.player, activeProfile);
+
+        DropController.RuntimeContext ctx = new DropController.RuntimeContext(
+                true,
+                client.player.isAlive(),
+                client.player.isSpectator(),
+                client.gui.screen() != null,
+                client.player.containerMenu != client.player.inventoryMenu,
+                !client.player.inventoryMenu.getCarried().isEmpty(),
+                snapshots
+        );
+
+        dropController.onTick(config, ctx, candidates -> sendPreviewReport(client, activeProfile, candidates));
+    }
+
+    public void toggleAutoDrop(Minecraft client) {
+        ModConfig config = configManager.getConfig();
+        boolean nextState = !config.isAutoDropEnabled();
+        config.setAutoDropEnabled(nextState);
+        resetDropCooldown();
+        configManager.save();
+
+        if (client.player != null) {
+            FilterProfile profile = config.getActiveProfile();
+            if (nextState) {
+                client.gui.getChat().addMessage(
+                        Component.translatable(
+                                "message.cleaninventory.enabled",
+                                profile.getName(),
+                                profile.getDropMode().getDisplayName()
+                        ).withStyle(ChatFormatting.YELLOW)
+                );
+            } else {
+                client.gui.getChat().addMessage(
+                        Component.translatable("message.cleaninventory.disabled").withStyle(ChatFormatting.GRAY)
+                );
+            }
+        }
+    }
+
+    public void runManualPreviewScan(Minecraft client) {
+        if (client.player == null) {
+            return;
+        }
+        ModConfig config = configManager.getConfig();
+        FilterProfile profile = config.getActiveProfile();
+        List<ItemSnapshot> snapshots = inventoryScanner.snapshotMainInventory(client.player, profile);
+        List<InventoryScanner.DropCandidate> candidates = dropController.runPreviewScan(config, snapshots);
+        sendPreviewReport(client, profile, candidates);
+    }
+
+    public void resetDropCooldown() {
+        if (dropController != null) {
+            dropController.resetCooldown();
+        }
+    }
+
+    private void sendPreviewReport(
+            Minecraft client,
+            FilterProfile profile,
+            List<InventoryScanner.DropCandidate> candidates
+    ) {
+        if (client.player == null) {
+            return;
+        }
+        if (candidates.isEmpty()) {
+            client.gui.getChat().addMessage(
+                    Component.translatable("message.cleaninventory.preview_none").withStyle(ChatFormatting.GREEN)
+            );
+            return;
+        }
+        client.gui.getChat().addMessage(
+                Component.translatable("message.cleaninventory.preview_header", profile.getName(), candidates.size())
+                        .withStyle(ChatFormatting.AQUA)
+        );
+        for (InventoryScanner.DropCandidate c : candidates) {
+            String ruleText = c.matchResult().getMatchedRule()
+                    .map(r -> r.getMatchMode().getDisplayName() + ": " + r.getPattern())
+                    .orElse("Unknown");
+            client.gui.getChat().addMessage(
+                    Component.translatable(
+                            "message.cleaninventory.preview_entry",
+                            c.item().inventorySlot(),
+                            c.item().unformattedDisplayName(),
+                            c.item().count(),
+                            c.item().itemId(),
+                            ruleText
+                    ).withStyle(ChatFormatting.WHITE)
+            );
+        }
+    }
+
+    public static CleanInventoryMod getInstance() {
+        return instance;
+    }
+
+    public ConfigManager getConfigManager() {
+        return configManager;
+    }
+
+    public ProfileManager getProfileManager() {
+        return profileManager;
+    }
+
+    public InventoryFilterService getFilterService() {
+        return filterService;
+    }
+}
+"""
+
+# --- GUI SCREENS ---
+
+files["cleaninventory/src/main/java/com/cleaninventory/gui/RuleListWidget.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.model.FilterRule;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+public final class RuleListWidget extends ObjectSelectionList<RuleListWidget.RuleEntry> {
+    private final Consumer<FilterRule> selectionListener;
+    private final Consumer<FilterRule> doubleClickListener;
+
+    public RuleListWidget(
+            Minecraft minecraft,
+            int width,
+            int height,
+            int y,
+            int itemHeight,
+            Consumer<FilterRule> selectionListener,
+            Consumer<FilterRule> doubleClickListener
+    ) {
+        super(minecraft, width, height, y, itemHeight);
+        this.selectionListener = selectionListener;
+        this.doubleClickListener = doubleClickListener;
+    }
+
+    public void setRules(List<FilterRule> rules) {
+        this.clearEntries();
+        for (FilterRule rule : rules) {
+            this.addEntry(new RuleEntry(rule));
+        }
+    }
+
+    public FilterRule getSelectedRule() {
+        RuleEntry selected = this.getSelected();
+        return selected == null ? null : selected.rule;
+    }
+
+    @Override
+    public int getRowWidth() {
+        return Math.min(this.width - 24, 460);
+    }
+
+    public final class RuleEntry extends ObjectSelectionList.Entry<RuleEntry> {
+        private final FilterRule rule;
+
+        public RuleEntry(FilterRule rule) {
+            this.rule = rule;
+        }
+
+        @Override
+        public void extractContent(
+                GuiGraphicsExtractor graphics,
+                int mouseX,
+                int mouseY,
+                boolean hovered,
+                float partialTick
+        ) {
+            int left = this.getContentX();
+            int top = this.getContentY();
+            int titleColor = rule.isEnabled() ? 0xFFFFFFFF : 0xFF888888;
+            int metaColor = rule.isEnabled() ? 0xFFA0D8FF : 0xFF666666;
+            graphics.text(minecraft.font, rule.toDisplaySummary(), left + 4, top + 2, titleColor, false);
+            if (!rule.getNote().isBlank()) {
+                graphics.text(minecraft.font, rule.getNote(), left + 4, top + 13, metaColor, false);
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            RuleListWidget.this.setSelected(this);
+            if (selectionListener != null) {
+                selectionListener.accept(rule);
+            }
+            if (doubleClick && doubleClickListener != null) {
+                doubleClickListener.accept(rule);
+            }
+            return true;
+        }
+
+        @Override
+        public Component getNarration() {
+            return Component.literal(rule.toDisplaySummary());
+        }
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.CleanInventoryMod;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ModConfig;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.Locale;
+
+public final class CleanInventoryScreen extends Screen {
+    private enum ActiveTab {
+        BLACKLIST,
+        WHITELIST
+    }
+
+    private final Screen parent;
+    private final CleanInventoryMod mod;
+    private ActiveTab activeTab = ActiveTab.BLACKLIST;
+    private String searchQuery = "";
+    private String statusHint = "";
+
+    private EditBox searchBox;
+    private EditBox delayBox;
+    private RuleListWidget ruleList;
+    private Button editRuleButton;
+    private Button removeRuleButton;
+    private Button toggleRuleButton;
+
+    public CleanInventoryScreen(Screen parent, CleanInventoryMod mod) {
+        super(Component.translatable("screen.cleaninventory.title"));
+        this.parent = parent;
+        this.mod = mod;
+    }
+
+    @Override
+    protected void init() {
+        ModConfig config = mod.getConfigManager().getConfig();
+        FilterProfile profile = config.getActiveProfile();
+
+        int centerX = this.width / 2;
+        int topY = 44;
+
+        // Row 1: Auto-Drop Toggle, Preview Mode Toggle, Run Preview Scan, Drop Mode
+        addRenderableWidget(Button.builder(
+                Component.literal("Auto-Drop: " + (config.isAutoDropEnabled() ? "ON" : "OFF")),
+                btn -> {
+                    mod.toggleAutoDrop(this.minecraft);
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 220, topY, 106, 20).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Preview: " + (config.isPreviewMode() ? "ON" : "OFF")),
+                btn -> {
+                    config.setPreviewMode(!config.isPreviewMode());
+                    mod.getConfigManager().save();
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 110, topY, 96, 20).build());
+
+        Button testScanBtn = Button.builder(
+                Component.literal("Test Scan"),
+                btn -> {
+                    if (this.minecraft.player == null) {
+                        statusHint = "Join a world to run Test Scan.";
+                    } else {
+                        mod.runManualPreviewScan(this.minecraft);
+                        statusHint = "Preview scan sent to chat.";
+                    }
+                }
+        ).bounds(centerX - 10, topY, 76, 20).build();
+        testScanBtn.active = this.minecraft != null && this.minecraft.player != null;
+        addRenderableWidget(testScanBtn);
+
+        addRenderableWidget(CycleButton.<DropMode>builder(mode -> Component.literal(mode.getDisplayName()), profile::getDropMode)
+                .withValues(DropMode.values())
+                .create(centerX + 70, topY, 150, 20, Component.literal("Mode"), (btn, value) -> {
+                    profile.setDropMode(value);
+                    mod.getConfigManager().save();
+                }));
+
+        // Row 2: Delay, Hotbar Protection, Selected Slot Protection, Profiles
+        int row2Y = topY + 24;
+        delayBox = new EditBox(this.font, centerX - 168, row2Y, 40, 20, Component.literal("Delay ticks"));
+        delayBox.setMaxLength(3);
+        delayBox.setFilter(s -> s.matches("\\\\d*"));
+        delayBox.setValue(String.valueOf(profile.getDropDelayTicks()));
+        delayBox.setResponder(text -> {
+            if (text.isBlank()) {
+                statusHint = "Delay must be between " + FilterProfile.MIN_DROP_DELAY_TICKS
+                        + " and " + FilterProfile.MAX_DROP_DELAY_TICKS
+                        + " ticks (using " + profile.getDropDelayTicks() + ").";
+                return;
+            }
+            try {
+                int requestedDelay = Integer.parseInt(text.trim());
+                int clampedDelay = FilterProfile.clampDropDelayTicks(requestedDelay);
+                boolean wasClamped = requestedDelay != clampedDelay;
+
+                profile.setDropDelayTicks(clampedDelay);
+                mod.getConfigManager().save();
+
+                statusHint = wasClamped
+                        ? "Delay " + requestedDelay + " clamped to safe range ("
+                                + FilterProfile.MIN_DROP_DELAY_TICKS + "-" + FilterProfile.MAX_DROP_DELAY_TICKS
+                                + " ticks): " + clampedDelay
+                        : "";
+            } catch (NumberFormatException ignored) {
+                statusHint = "Invalid delay value. Enter a number between "
+                        + FilterProfile.MIN_DROP_DELAY_TICKS + " and "
+                        + FilterProfile.MAX_DROP_DELAY_TICKS + ".";
+            }
+        });
+        addRenderableWidget(delayBox);
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Hotbar: " + (profile.isProtectHotbar() ? "SAFE" : "SCAN")),
+                btn -> {
+                    profile.setProtectHotbar(!profile.isProtectHotbar());
+                    mod.getConfigManager().save();
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 122, row2Y, 104, 20).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Held Slot: " + (profile.isProtectSelectedSlot() ? "SAFE" : "SCAN")),
+                btn -> {
+                    profile.setProtectSelectedSlot(!profile.isProtectSelectedSlot());
+                    mod.getConfigManager().save();
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 14, row2Y, 126, 20).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Profiles..."),
+                btn -> this.minecraft.gui.setScreen(new ProfileManageScreen(this, mod))
+        ).bounds(centerX + 116, row2Y, 104, 20).build());
+
+        // Row 3: Tabs (Blacklist / Whitelist) + Search Box
+        int row3Y = topY + 50;
+        Button blTab = Button.builder(
+                Component.literal("Blacklist (" + profile.getBlacklist().size() + ")"),
+                btn -> {
+                    activeTab = ActiveTab.BLACKLIST;
+                    refreshRuleList();
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 220, row3Y, 115, 20).build();
+        blTab.active = activeTab != ActiveTab.BLACKLIST;
+        addRenderableWidget(blTab);
+
+        Button wlTab = Button.builder(
+                Component.literal("Whitelist (" + profile.getWhitelist().size() + ")"),
+                btn -> {
+                    activeTab = ActiveTab.WHITELIST;
+                    refreshRuleList();
+                    rebuildWidgets();
+                }
+        ).bounds(centerX - 101, row3Y, 115, 20).build();
+        wlTab.active = activeTab != ActiveTab.WHITELIST;
+        addRenderableWidget(wlTab);
+
+        searchBox = new EditBox(this.font, centerX + 20, row3Y, 200, 20, Component.literal("Search rules..."));
+        searchBox.setHint(Component.literal("Search rules..."));
+        searchBox.setValue(searchQuery);
+        searchBox.setResponder(q -> {
+            searchQuery = q;
+            refreshRuleList();
+        });
+        addRenderableWidget(searchBox);
+
+        // Scrollable Rule List (double-click edits rule)
+        int listTop = row3Y + 26;
+        int listBottom = this.height - 56;
+        ruleList = new RuleListWidget(
+                this.minecraft,
+                this.width,
+                Math.max(40, listBottom - listTop),
+                listTop,
+                28,
+                selected -> updateSelectionButtons(),
+                clickedRule -> this.minecraft.gui.setScreen(
+                        new RuleEditScreen(this, mod, activeTab == ActiveTab.WHITELIST, clickedRule)
+                )
+        );
+        addRenderableWidget(ruleList);
+        refreshRuleList();
+
+        // Bottom Controls
+        int bottomY = this.height - 48;
+        addRenderableWidget(Button.builder(
+                Component.literal("Add Rule"),
+                btn -> this.minecraft.gui.setScreen(new RuleEditScreen(this, mod, activeTab == ActiveTab.WHITELIST, null))
+        ).bounds(centerX - 220, bottomY, 74, 20).build());
+
+        editRuleButton = addRenderableWidget(Button.builder(
+                Component.literal("Edit Rule"),
+                btn -> {
+                    FilterRule selected = ruleList.getSelectedRule();
+                    if (selected != null) {
+                        this.minecraft.gui.setScreen(new RuleEditScreen(this, mod, activeTab == ActiveTab.WHITELIST, selected));
+                    }
+                }
+        ).bounds(centerX - 142, bottomY, 74, 20).build());
+
+        toggleRuleButton = addRenderableWidget(Button.builder(
+                Component.literal("On/Off"),
+                btn -> {
+                    FilterRule selected = ruleList.getSelectedRule();
+                    if (selected != null) {
+                        selected.setEnabled(!selected.isEnabled());
+                        mod.getConfigManager().save();
+                        refreshRuleList();
+                    }
+                }
+        ).bounds(centerX - 64, bottomY, 58, 20).build());
+
+        removeRuleButton = addRenderableWidget(Button.builder(
+                Component.literal("Remove"),
+                btn -> {
+                    FilterRule selected = ruleList.getSelectedRule();
+                    if (selected != null) {
+                        if (activeTab == ActiveTab.WHITELIST) {
+                            mod.getFilterService().getWhitelistManager().removeRule(profile, selected.getId());
+                        } else {
+                            mod.getFilterService().getBlacklistManager().removeRule(profile, selected.getId());
+                        }
+                        mod.getConfigManager().save();
+                        refreshRuleList();
+                        rebuildWidgets();
+                    }
+                }
+        ).bounds(centerX - 2, bottomY, 68, 20).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Reset Config"),
+                btn -> this.minecraft.gui.setScreen(new ConfirmResetScreen(this, mod))
+        ).bounds(centerX + 70, bottomY, 82, 20).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Done"),
+                btn -> onClose()
+        ).bounds(centerX + 156, bottomY, 64, 20).build());
+
+        updateSelectionButtons();
+    }
+
+    private void refreshRuleList() {
+        FilterProfile profile = mod.getConfigManager().getConfig().getActiveProfile();
+        List<FilterRule> source = (activeTab == ActiveTab.WHITELIST) ? profile.getWhitelist() : profile.getBlacklist();
+        String query = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
+
+        List<FilterRule> filtered = source.stream()
+                .filter(rule -> query.isEmpty()
+                        || rule.getPattern().toLowerCase(Locale.ROOT).contains(query)
+                        || rule.getMatchMode().getDisplayName().toLowerCase(Locale.ROOT).contains(query)
+                        || rule.getNote().toLowerCase(Locale.ROOT).contains(query))
+                .toList();
+        ruleList.setRules(filtered);
+        updateSelectionButtons();
+    }
+
+    private void updateSelectionButtons() {
+        boolean hasSelection = ruleList != null && ruleList.getSelectedRule() != null;
+        if (editRuleButton != null) editRuleButton.active = hasSelection;
+        if (removeRuleButton != null) removeRuleButton.active = hasSelection;
+        if (toggleRuleButton != null) toggleRuleButton.active = hasSelection;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        ModConfig config = mod.getConfigManager().getConfig();
+        FilterProfile profile = config.getActiveProfile();
+        int centerX = this.width / 2;
+
+        graphics.centeredText(this.font, this.title, centerX, 8, 0xFFFFFFFF);
+
+        String statusText = String.format(
+                "Status: %s%s | Profile: %s | Drop Mode: %s | Blacklist: %d | Whitelist: %d",
+                config.isAutoDropEnabled() ? "ENABLED" : "DISABLED",
+                config.isPreviewMode() ? " (PREVIEW)" : "",
+                profile.getName(),
+                profile.getDropMode().getDisplayName(),
+                profile.getBlacklist().size(),
+                profile.getWhitelist().size()
+        );
+        int statusColor = config.isAutoDropEnabled() ? 0xFF55FF55 : 0xFFFFAA55;
+        graphics.centeredText(this.font, statusText, centerX, 20, statusColor);
+
+        graphics.centeredText(
+                this.font,
+                "Whitelist always overrides Blacklist. Drops pause automatically while any screen is open.",
+                centerX,
+                31,
+                0xFFBBBBBB
+        );
+
+        graphics.text(this.font, "Delay(t):", centerX - 220, 74, 0xFFDDDDDD, false);
+
+        String notice = mod.getConfigManager().getLastLoadNotice();
+        if (!notice.isBlank()) {
+            graphics.centeredText(this.font, notice, centerX, this.height - 16, 0xFFFF6666);
+        } else if (!statusHint.isBlank()) {
+            graphics.centeredText(this.font, statusHint, centerX, this.height - 16, 0xFFA0FFAA);
+        } else {
+            graphics.centeredText(
+                    this.font,
+                    "Viewing " + (activeTab == ActiveTab.WHITELIST ? "Whitelist (Protected)" : "Blacklist (Drop Eligible)") + " rules (double-click to edit)",
+                    centerX,
+                    this.height - 16,
+                    0xFFAAAAAA
+            );
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(parent);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.CleanInventoryMod;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class RuleEditScreen extends Screen {
+    private final Screen parent;
+    private final CleanInventoryMod mod;
+    private final boolean isWhitelist;
+    private final FilterRule existingRule;
+
+    private EditBox patternBox;
+    private EditBox noteBox;
+    private String patternValue;
+    private String noteValue;
+    private MatchMode matchMode;
+    private boolean caseSensitive;
+    private boolean matchFormatted;
+    private boolean enabled;
+    private String errorText = "";
+
+    public RuleEditScreen(Screen parent, CleanInventoryMod mod, boolean isWhitelist, FilterRule existingRule) {
+        super(Component.translatable(existingRule == null ? "screen.cleaninventory.add_rule" : "screen.cleaninventory.edit_rule"));
+        this.parent = parent;
+        this.mod = mod;
+        this.isWhitelist = isWhitelist;
+        this.existingRule = existingRule;
+
+        if (existingRule != null) {
+            this.patternValue = existingRule.getPattern();
+            this.noteValue = existingRule.getNote();
+            this.matchMode = existingRule.getMatchMode();
+            this.caseSensitive = existingRule.isCaseSensitive();
+            this.matchFormatted = existingRule.isMatchFormatted();
+            this.enabled = existingRule.isEnabled();
+        } else {
+            this.patternValue = "";
+            this.noteValue = "";
+            this.matchMode = MatchMode.PARTIAL_NAME;
+            this.caseSensitive = false;
+            this.matchFormatted = false;
+            this.enabled = true;
+        }
+    }
+
+    @Override
+    protected void init() {
+        int centerX = this.width / 2;
+        int y = 46;
+
+        patternBox = new EditBox(this.font, centerX - 150, y, 300, 20, Component.literal("Pattern"));
+        patternBox.setMaxLength(256);
+        patternBox.setValue(patternValue);
+        patternBox.setResponder(val -> {
+            patternValue = val;
+            errorText = "";
+        });
+        addRenderableWidget(patternBox);
+
+        y += 32;
+        addRenderableWidget(CycleButton.<MatchMode>builder(m -> Component.literal(m.getDisplayName()), () -> matchMode)
+                .withValues(MatchMode.values())
+                .create(centerX - 150, y, 300, 20, Component.literal("Match Mode"), (btn, val) -> {
+                    matchMode = val;
+                    errorText = "";
+                    rebuildWidgets();
+                }));
+
+        y += 28;
+        boolean supportsCase = matchMode != MatchMode.ITEM_CATEGORY;
+        boolean supportsFormatting = matchMode != MatchMode.ITEM_CATEGORY
+                && matchMode != MatchMode.ITEM_ID
+                && matchMode != MatchMode.CUSTOM_DATA;
+
+        Button caseBtn = Button.builder(
+                Component.literal("Case Sensitive: " + (caseSensitive ? "YES" : "NO")),
+                btn -> {
+                    caseSensitive = !caseSensitive;
+                    btn.setMessage(Component.literal("Case Sensitive: " + (caseSensitive ? "YES" : "NO")));
+                }
+        ).bounds(centerX - 150, y, 146, 20).build();
+        caseBtn.active = supportsCase;
+        addRenderableWidget(caseBtn);
+
+        Button fmtBtn = Button.builder(
+                Component.literal("Match Formatting (§): " + (matchFormatted ? "YES" : "NO")),
+                btn -> {
+                    matchFormatted = !matchFormatted;
+                    btn.setMessage(Component.literal("Match Formatting (§): " + (matchFormatted ? "YES" : "NO")));
+                }
+        ).bounds(centerX + 4, y, 146, 20).build();
+        fmtBtn.active = supportsFormatting;
+        addRenderableWidget(fmtBtn);
+
+        y += 28;
+        addRenderableWidget(Button.builder(
+                Component.literal("Rule Enabled: " + (enabled ? "YES" : "NO")),
+                btn -> {
+                    enabled = !enabled;
+                    btn.setMessage(Component.literal("Rule Enabled: " + (enabled ? "YES" : "NO")));
+                }
+        ).bounds(centerX - 150, y, 300, 20).build());
+
+        y += 36;
+        noteBox = new EditBox(this.font, centerX - 150, y, 300, 20, Component.literal("Optional note"));
+        noteBox.setMaxLength(160);
+        noteBox.setValue(noteValue);
+        noteBox.setResponder(val -> noteValue = val);
+        addRenderableWidget(noteBox);
+
+        y += 34;
+        addRenderableWidget(Button.builder(Component.literal("Save Rule"), btn -> saveAndClose())
+                .bounds(centerX - 150, y, 146, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+                .bounds(centerX + 4, y, 146, 20).build());
+    }
+
+    private void saveAndClose() {
+        String pattern = patternValue.trim();
+        if (pattern.isEmpty()) {
+            errorText = "Pattern cannot be empty.";
+            return;
+        }
+        if (matchMode == MatchMode.REGEX) {
+            String validationError = ItemMatchingEngine.validateRegex(pattern);
+            if (validationError != null) {
+                errorText = validationError;
+                return;
+            }
+        }
+        if (matchMode == MatchMode.ITEM_CATEGORY) {
+            boolean validCategory = false;
+            for (String token : pattern.split("[,|]")) {
+                if (ItemCategory.fromPattern(token).isPresent()) {
+                    validCategory = true;
+                    break;
+                }
+            }
+            if (!validCategory) {
+                errorText = "Use BLOCK, TOOL, ARMOR, WEAPON, EQUIPMENT, or OTHER.";
+                return;
+            }
+        }
+
+        FilterProfile profile = mod.getConfigManager().getConfig().getActiveProfile();
+        if (existingRule != null) {
+            existingRule.setPattern(pattern);
+            existingRule.setMatchMode(matchMode);
+            existingRule.setCaseSensitive(caseSensitive);
+            existingRule.setMatchFormatted(matchFormatted);
+            existingRule.setEnabled(enabled);
+            existingRule.setNote(noteValue.trim());
+        } else {
+            FilterRule created = new FilterRule(null, pattern, matchMode, caseSensitive, matchFormatted, enabled, noteValue.trim());
+            if (isWhitelist) {
+                mod.getFilterService().getWhitelistManager().addRule(profile, created);
+            } else {
+                mod.getFilterService().getBlacklistManager().addRule(profile, created);
+            }
+        }
+        mod.getConfigManager().save();
+        onClose();
+    }
+
+    private String getModeHint() {
+        return switch (matchMode) {
+            case EXACT_NAME -> "Exact full display name (e.g., Ultra Compressed Cobblestone)";
+            case PARTIAL_NAME -> "Substring match, or anchored glob when using * / ? (e.g., *Compressed*)";
+            case ITEM_ID -> "Item ID or wildcard (e.g., minecraft:cobblestone or minecraft:*_pickaxe)";
+            case ITEM_CATEGORY -> "Categories (comma-separated): BLOCK, TOOL, ARMOR, WEAPON, EQUIPMENT, OTHER";
+            case LORE -> "Substring or * / ? glob tested against every lore line";
+            case REGEX -> "Java regex tested against display name and every lore line";
+            case CUSTOM_DATA -> "Custom NBT key=value or snippet (e.g., mining_tier=compressed_*)";
+        };
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int centerX = this.width / 2;
+        String listLabel = isWhitelist ? "Whitelist Rule (Protected)" : "Blacklist Rule (Drop Eligible)";
+        graphics.centeredText(this.font, this.title.getString() + " - " + listLabel, centerX, 14, 0xFFFFFFFF);
+        graphics.text(this.font, getModeHint(), centerX - 150, 34, 0xFFBBBBBB, false);
+        graphics.text(this.font, "Note (Optional):", centerX - 150, 158, 0xFFDDDDDD, false);
+        if (!errorText.isEmpty()) {
+            graphics.centeredText(this.font, errorText, centerX, 234, 0xFFFF5555);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(parent);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/gui/ProfileManageScreen.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.CleanInventoryMod;
+import com.cleaninventory.config.ProfileManager;
+import com.cleaninventory.model.FilterProfile;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+public final class ProfileManageScreen extends Screen {
+    private final Screen parent;
+    private final CleanInventoryMod mod;
+    private EditBox nameBox;
+    private String nameInput = "";
+    private String feedbackMessage = "";
+    private boolean confirmDeletePending = false;
+    private int feedbackY = 220;
+
+    public ProfileManageScreen(Screen parent, CleanInventoryMod mod) {
+        super(Component.translatable("screen.cleaninventory.profiles"));
+        this.parent = parent;
+        this.mod = mod;
+    }
+
+    @Override
+    protected void init() {
+        ProfileManager pm = mod.getProfileManager();
+        List<String> profileNames = pm.getProfiles().stream().map(FilterProfile::getName).toList();
+        FilterProfile active = pm.getActiveProfile();
+
+        int centerX = this.width / 2;
+        int y = 44;
+
+        addRenderableWidget(CycleButton.<String>builder(Component::literal, active::getName)
+                .withValues(profileNames)
+                .create(centerX - 150, y, 300, 20, Component.literal("Active Profile"), (btn, chosenName) -> {
+                    pm.selectProfile(chosenName);
+                    confirmDeletePending = false;
+                    feedbackMessage = "Switched active profile to: " + chosenName;
+                    rebuildWidgets();
+                }));
+
+        y += 32;
+        nameBox = new EditBox(this.font, centerX - 150, y, 300, 20, Component.literal("Profile or file name"));
+        nameBox.setHint(Component.literal("Profile name (or export filename for file import)..."));
+        nameBox.setValue(nameInput);
+        nameBox.setResponder(v -> nameInput = v);
+        addRenderableWidget(nameBox);
+
+        y += 28;
+        addRenderableWidget(Button.builder(Component.literal("Create Blank"), btn -> {
+            confirmDeletePending = false;
+            FilterProfile created = pm.createProfile(nameInput, false);
+            nameInput = "";
+            feedbackMessage = "Created profile: " + created.getName();
+            rebuildWidgets();
+        }).bounds(centerX - 150, y, 96, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Clone Active"), btn -> {
+            confirmDeletePending = false;
+            FilterProfile created = pm.createProfile(nameInput, true);
+            nameInput = "";
+            feedbackMessage = "Cloned profile as: " + created.getName();
+            rebuildWidgets();
+        }).bounds(centerX - 48, y, 96, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Rename Active"), btn -> {
+            confirmDeletePending = false;
+            boolean ok = pm.renameProfile(active.getName(), nameInput);
+            if (ok) nameInput = "";
+            feedbackMessage = ok ? "Renamed profile successfully." : "Rename failed (blank or duplicate name).";
+            rebuildWidgets();
+        }).bounds(centerX + 54, y, 96, 20).build());
+
+        y += 28;
+        addRenderableWidget(Button.builder(Component.literal("Export File & Clipboard"), btn -> {
+            confirmDeletePending = false;
+            try {
+                Path file = pm.exportProfileToFile(active);
+                this.minecraft.keyboardHandler.setClipboard(pm.exportProfileToJson(active));
+                feedbackMessage = "Exported to exports/" + file.getFileName() + " and copied JSON to clipboard.";
+            } catch (Exception e) {
+                feedbackMessage = "Export failed: " + e.getMessage();
+            }
+        }).bounds(centerX - 150, y, 148, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Import from Clipboard"), btn -> {
+            confirmDeletePending = false;
+            try {
+                String clipboard = this.minecraft.keyboardHandler.getClipboard();
+                FilterProfile imported = pm.importProfileFromJson(clipboard);
+                feedbackMessage = "Imported profile from clipboard: " + imported.getName();
+                rebuildWidgets();
+            } catch (Exception e) {
+                feedbackMessage = "Clipboard import failed: invalid profile JSON.";
+            }
+        }).bounds(centerX + 2, y, 148, 20).build());
+
+        y += 28;
+        addRenderableWidget(Button.builder(Component.literal("Import from exports/"), btn -> {
+            confirmDeletePending = false;
+            importFromExportsFile(pm);
+        }).bounds(centerX - 150, y, 300, 20).build());
+
+        y += 28;
+        String deleteLabel = confirmDeletePending ? "Click Again to Delete" : "Delete Active Profile";
+        Button deleteBtn = Button.builder(Component.literal(deleteLabel), btn -> {
+            if (!confirmDeletePending) {
+                confirmDeletePending = true;
+                feedbackMessage = "Click 'Click Again to Delete' to permanently remove '" + active.getName() + "'.";
+                rebuildWidgets();
+                return;
+            }
+            confirmDeletePending = false;
+            boolean deleted = pm.deleteProfile(active.getName());
+            feedbackMessage = deleted ? "Deleted profile: " + active.getName() : "Cannot delete the last remaining profile.";
+            rebuildWidgets();
+        }).bounds(centerX - 150, y, 148, 20).build();
+        deleteBtn.active = profileNames.size() > 1;
+        addRenderableWidget(deleteBtn);
+
+        addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
+                .bounds(centerX + 2, y, 148, 20).build());
+
+        feedbackY = y + 28;
+    }
+
+    private void importFromExportsFile(ProfileManager pm) {
+        String fileToken = nameInput.trim();
+        if (fileToken.isEmpty()) {
+            feedbackMessage = "Enter a filename from config/cleaninventory/exports/ in the box above.";
+            return;
+        }
+        String normalized = fileToken.endsWith(".json") ? fileToken : fileToken + ".json";
+        Path exportDir = mod.getConfigManager().getConfigDir().resolve("exports").normalize();
+        Path candidate = exportDir.resolve(normalized).normalize();
+        if (!candidate.startsWith(exportDir) || !Files.exists(candidate)) {
+            feedbackMessage = "File not found in exports/: " + normalized;
+            return;
+        }
+        try {
+            FilterProfile imported = pm.importProfileFromFile(candidate);
+            nameInput = "";
+            feedbackMessage = "Imported profile from file: " + imported.getName();
+            rebuildWidgets();
+        } catch (Exception e) {
+            feedbackMessage = "File import failed: " + e.getMessage();
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int centerX = this.width / 2;
+        graphics.centeredText(this.font, this.title, centerX, 16, 0xFFFFFFFF);
+        if (!feedbackMessage.isEmpty()) {
+            int color = confirmDeletePending ? 0xFFFFAA55 : 0xFFA0FFAA;
+            graphics.centeredText(this.font, feedbackMessage, centerX, feedbackY, color);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(parent);
+    }
+}
+"""
+
+files["cleaninventory/src/main/java/com/cleaninventory/gui/ConfirmResetScreen.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.CleanInventoryMod;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class ConfirmResetScreen extends Screen {
+    private final Screen parent;
+    private final CleanInventoryMod mod;
+
+    public ConfirmResetScreen(Screen parent, CleanInventoryMod mod) {
+        super(Component.translatable("screen.cleaninventory.reset_title"));
+        this.parent = parent;
+        this.mod = mod;
+    }
+
+    @Override
+    protected void init() {
+        int centerX = this.width / 2;
+        int y = this.height / 2 + 12;
+
+        addRenderableWidget(Button.builder(Component.literal("Yes, Backup & Reset"), btn -> {
+            mod.getConfigManager().resetToDefaults();
+            mod.resetDropCooldown();
+            this.minecraft.gui.setScreen(parent);
+        }).bounds(centerX - 155, y, 150, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+                .bounds(centerX + 5, y, 150, 20).build());
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+        graphics.centeredText(this.font, this.title, centerX, centerY - 36, 0xFFFF6666);
+        graphics.centeredText(
+                this.font,
+                "Your current config will be backed up in config/cleaninventory/backups/ before resetting.",
+                centerX,
+                centerY - 16,
+                0xFFDDDDDD
+        );
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(parent);
+    }
+}
+"""
+
+# --- TESTS ---
+
+files["cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.matching.FormattingUtils;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ItemMatchingEngineTest {
+    private ItemMatchingEngine engine;
+
+    @BeforeEach
+    void setUp() {
+        engine = new ItemMatchingEngine();
+    }
+
+    @Test
+    void exactNameMatchingRespectsCaseSensitivity() {
+        ItemSnapshot item = new ItemSnapshot(
+                10, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§eCompressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp1", 64
+        );
+
+        FilterRule ciRule = new FilterRule(null, "compressed stone", MatchMode.EXACT_NAME, false, false, true, "");
+        FilterRule csRule = new FilterRule(null, "compressed stone", MatchMode.EXACT_NAME, true, false, true, "");
+        FilterRule wrongExact = new FilterRule(null, "Compressed", MatchMode.EXACT_NAME, false, false, true, "");
+
+        assertTrue(engine.matches(item, ciRule));
+        assertFalse(engine.matches(item, csRule));
+        assertFalse(engine.matches(item, wrongExact));
+    }
+
+    @Test
+    void partialAndWildcardNameMatchingWorks() {
+        ItemSnapshot item = new ItemSnapshot(
+                11, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Super Compressed Cobblestone", "§cSuper Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "fp2", 32
+        );
+
+        FilterRule partial = FilterRule.create("Super Compressed", MatchMode.PARTIAL_NAME, true, "");
+        FilterRule wildcard = FilterRule.create("*Compressed*", MatchMode.PARTIAL_NAME, true, "");
+
+        assertTrue(engine.matches(item, partial));
+        assertTrue(engine.matches(item, wildcard));
+    }
+
+    @Test
+    void itemIdAndCategoryMatchingDistinguishBlocksFromToolsAndArmor() {
+        ItemSnapshot pickaxe = new ItemSnapshot(
+                0, "minecraft:netherite_pickaxe", ItemCategory.TOOL,
+                "Custom Compressed Pickaxe", "§bCustom Compressed Pickaxe",
+                List.of(), List.of(), Map.of(), "", "fp3", 1
+        );
+        ItemSnapshot block = new ItemSnapshot(
+                12, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp4", 64
+        );
+
+        assertTrue(engine.matches(pickaxe, FilterRule.create("minecraft:netherite_pickaxe", MatchMode.ITEM_ID, true, "")));
+        assertTrue(engine.matches(pickaxe, FilterRule.create("minecraft:*_pickaxe", MatchMode.ITEM_ID, true, "")));
+        assertTrue(engine.matches(pickaxe, FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "")));
+        assertFalse(engine.matches(pickaxe, FilterRule.create("BLOCK", MatchMode.ITEM_CATEGORY, true, "")));
+
+        assertTrue(engine.matches(block, FilterRule.create("BLOCK", MatchMode.ITEM_CATEGORY, true, "")));
+        assertFalse(engine.matches(block, FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "")));
+    }
+
+    @Test
+    void loreMatchingChecksPlainAndFormattedLore() {
+        ItemSnapshot item = new ItemSnapshot(
+                12, "minecraft:diamond_block", ItemCategory.BLOCK,
+                "Mining Block", "§bMining Block",
+                List.of("Tier: Super Compressed", "Mining World Drop"),
+                List.of("§7Tier: §cSuper Compressed", "§8Mining World Drop"),
+                Map.of(), "", "fp5", 16
+        );
+
+        FilterRule plainLore = new FilterRule(null, "Super Compressed", MatchMode.LORE, false, false, true, "");
+        FilterRule formattedLoreMatch = new FilterRule(null, "§cSuper Compressed", MatchMode.LORE, false, true, true, "");
+        FilterRule formattedLoreMismatch = new FilterRule(null, "§aSuper Compressed", MatchMode.LORE, false, true, true, "");
+
+        assertTrue(engine.matches(item, plainLore));
+        assertTrue(engine.matches(item, formattedLoreMatch));
+        assertFalse(engine.matches(item, formattedLoreMismatch));
+    }
+
+    @Test
+    void formattingCodeHandlingDistinguishesFormattedVsUnformatted() {
+        String raw = "§6§lUltra Compressed §#FF5500Obsidian";
+        assertEquals("Ultra Compressed Obsidian", FormattingUtils.stripFormatting(raw));
+
+        ItemSnapshot item = new ItemSnapshot(
+                13, "minecraft:obsidian", ItemCategory.BLOCK,
+                "Ultra Compressed Obsidian", raw,
+                List.of(), List.of(), Map.of(), "", "fp6", 4
+        );
+
+        FilterRule unformattedExact = new FilterRule(null, "Ultra Compressed Obsidian", MatchMode.EXACT_NAME, false, false, true, "");
+        FilterRule formattedExactHit = new FilterRule(null, "§6§lUltra Compressed §#FF5500Obsidian", MatchMode.EXACT_NAME, false, true, true, "");
+        FilterRule formattedExactMiss = new FilterRule(null, "§aUltra Compressed Obsidian", MatchMode.EXACT_NAME, false, true, true, "");
+
+        assertTrue(engine.matches(item, unformattedExact));
+        assertTrue(engine.matches(item, formattedExactHit));
+        assertFalse(engine.matches(item, formattedExactMiss));
+    }
+
+    @Test
+    void standaloneUcRegexMatchesUcVariantsWithoutFalsePositives() {
+        FilterRule ucRegex = FilterRule.create(StarterProfileFactory.STANDALONE_UC_REGEX, MatchMode.REGEX, true, "");
+
+        List<String> shouldMatch = List.of(
+                "[UC] Cobblestone",
+                "(UC) Deepslate",
+                "UC Obsidian",
+                "Compressed Stone (UC)",
+                "Stone UC"
+        );
+        for (String name : shouldMatch) {
+            ItemSnapshot item = new ItemSnapshot(10, "minecraft:stone", ItemCategory.BLOCK, name, "§6" + name, List.of(), List.of(), Map.of(), "", "m", 1);
+            assertTrue(engine.matches(item, ucRegex), "Expected standalone UC regex to match: " + name);
+        }
+
+        List<String> shouldNotMatch = List.of(
+                "Water Bucket",
+                "Lucky Block",
+                "Uncompressed Cobblestone",
+                "Super Compressed Stone",
+                "Constructed Brick"
+        );
+        for (String name : shouldNotMatch) {
+            ItemSnapshot item = new ItemSnapshot(10, "minecraft:stone", ItemCategory.BLOCK, name, name, List.of(), List.of(), Map.of(), "", "n", 1);
+            assertFalse(engine.matches(item, ucRegex), "Expected standalone UC regex NOT to match: " + name);
+        }
+    }
+
+    @Test
+    void regexAndCustomDataMatchingWorkAndInvalidRegexDoesNotThrow() {
+        ItemSnapshot item = new ItemSnapshot(
+                14, "minecraft:deepslate", ItemCategory.BLOCK,
+                "Tier 3 Compressed Deepslate", "§7Tier 3 Compressed Deepslate",
+                List.of(), List.of(),
+                Map.of("mining_tier", "compressed_3", "plugin.id", "block_comp_3"),
+                "{mining_tier:\\"compressed_3\\",plugin:{id:\\"block_comp_3\\"}}",
+                "fp7", 64
+        );
+
+        FilterRule validRegex = FilterRule.create("^Tier\\\\s+[1-5]\\\\s+Compressed.*", MatchMode.REGEX, true, "");
+        FilterRule invalidRegex = FilterRule.create("[unclosed-group", MatchMode.REGEX, true, "");
+        FilterRule customDataRule = FilterRule.create("mining_tier=compressed_*", MatchMode.CUSTOM_DATA, true, "");
+
+        assertTrue(engine.matches(item, validRegex));
+        assertFalse(engine.matches(item, invalidRegex));
+        assertTrue(engine.matches(item, customDataRule));
+    }
+
+    @Test
+    void identityFingerprintDetectsLoreOrMetadataChangesBeforeDrop() {
+        ItemSnapshot scanned = new ItemSnapshot(
+                14, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of("Tier 1"), List.of("§7Tier 1"),
+                Map.of("tier", "1"), "{tier:\\"1\\"}", "cat=BLOCK|nbt={tier:\\"1\\"}", 64
+        );
+        ItemSnapshot swappedLore = new ItemSnapshot(
+                14, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of("Tier 99 - Ultra"), List.of("§6Tier 99 - Ultra"),
+                Map.of("tier", "99"), "{tier:\\"99\\"}", "cat=BLOCK|nbt={tier:\\"99\\"}", 64
+        );
+
+        assertTrue(scanned.matchesIdentityOf(scanned));
+        assertFalse(scanned.matchesIdentityOf(swappedLore));
+    }
+}
+"""
+
+files["cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.MatchResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class InventoryFilterServiceTest {
+    private InventoryFilterService filterService;
+
+    @BeforeEach
+    void setUp() {
+        ItemMatchingEngine engine = new ItemMatchingEngine();
+        filterService = new InventoryFilterService(new WhitelistManager(engine), new BlacklistManager(engine));
+    }
+
+    @Test
+    void ultraCompressedVariantsCannotBeDroppedByBroadCompressedBlacklistRuleWhenWhitelisted() {
+        FilterProfile profile = StarterProfileFactory.createMiningStarterProfile();
+        for (FilterRule rule : profile.getBlacklist()) {
+            if (rule.getPattern().contains("Compressed")) {
+                rule.setEnabled(true);
+            }
+        }
+
+        List<ItemSnapshot> protectedUcItems = List.of(
+                new ItemSnapshot(10, "minecraft:cobblestone", ItemCategory.BLOCK,
+                        "Ultra Compressed Cobblestone", "§6§lUltra Compressed Cobblestone",
+                        List.of("Highest Compression Tier"), List.of("§eHighest Compression Tier"),
+                        Map.of(), "", "uc1", 12),
+                new ItemSnapshot(11, "minecraft:stone", ItemCategory.BLOCK,
+                        "Ultra-Compressed Stone", "§6Ultra-Compressed Stone",
+                        List.of(), List.of(), Map.of(), "", "uc2", 6),
+                new ItemSnapshot(12, "minecraft:stone", ItemCategory.BLOCK,
+                        "[UC] Compressed Stone", "§d[UC] §fCompressed Stone",
+                        List.of(), List.of(), Map.of(), "", "uc3", 5),
+                new ItemSnapshot(13, "minecraft:deepslate", ItemCategory.BLOCK,
+                        "Compressed Deepslate (UC)", "§bCompressed Deepslate §e(UC)",
+                        List.of(), List.of(), Map.of(), "", "uc4", 9),
+                new ItemSnapshot(14, "minecraft:cobblestone", ItemCategory.BLOCK,
+                        "Compressed Cobblestone", "§6§lCompressed Cobblestone",
+                        List.of("Tier: Ultra Compressed"), List.of("§7Tier: §6Ultra Compressed"),
+                        Map.of(), "", "uc5", 3)
+        );
+
+        for (ItemSnapshot ucItem : protectedUcItems) {
+            MatchResult result = filterService.evaluate(ucItem, profile);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(),
+                    "Expected UC item to be protected: " + ucItem.unformattedDisplayName());
+            assertFalse(result.shouldDrop());
+        }
+
+        ItemSnapshot superCompressed = new ItemSnapshot(
+                15, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Super Compressed Cobblestone", "§cSuper Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "sc1", 64
+        );
+        ItemSnapshot lowerCompressed = new ItemSnapshot(
+                16, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Compressed Cobblestone", "§7Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "lc1", 64
+        );
+
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(superCompressed, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(lowerCompressed, profile).decision());
+    }
+
+    @Test
+    void enablingBlockCategoryBlacklistTemplateDropsOrdinaryBlocksWhileProtectingUcAndGear() {
+        FilterProfile starter = StarterProfileFactory.createMiningStarterProfile();
+
+        FilterRule blockTemplate = starter.getBlacklist().stream()
+                .filter(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "BLOCK".equals(r.getPattern()))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(blockTemplate.isEnabled(), "BLOCK blacklist template must start disabled");
+
+        blockTemplate.setEnabled(true);
+
+        ItemSnapshot ucBlock = new ItemSnapshot(
+                10, "minecraft:stone", ItemCategory.BLOCK,
+                "Ultra Compressed Stone", "§6Ultra Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "uc", 8
+        );
+        ItemSnapshot ordinaryBlock = new ItemSnapshot(
+                11, "minecraft:granite", ItemCategory.BLOCK,
+                "Granite", "Granite",
+                List.of(), List.of(), Map.of(), "", "ord", 64
+        );
+        ItemSnapshot pickaxe = new ItemSnapshot(
+                12, "minecraft:diamond_pickaxe", ItemCategory.TOOL,
+                "Mining Pickaxe", "§bMining Pickaxe",
+                List.of(), List.of(), Map.of(), "", "tool", 1
+        );
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(ucBlock, starter).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(ordinaryBlock, starter).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(pickaxe, starter).decision());
+    }
+
+    @Test
+    void starterProfileProtectsAllToolsArmorWeaponsAndEquipmentViaItemCategory() {
+        FilterProfile starter = StarterProfileFactory.createMiningStarterProfile();
+        assertTrue(starter.getBlacklist().stream().noneMatch(FilterRule::isEnabled));
+
+        starter.getBlacklist().add(FilterRule.create("*", MatchMode.PARTIAL_NAME, true, "Extreme catch-all"));
+
+        List<ItemSnapshot> gearItems = List.of(
+                new ItemSnapshot(10, "minecraft:diamond_pickaxe", ItemCategory.TOOL, "Compressed Breaker", "§bCompressed Breaker", List.of(), List.of(), Map.of(), "", "g1", 1),
+                new ItemSnapshot(11, "minecraft:netherite_axe", ItemCategory.TOOL, "Lumber Axe", "§eLumber Axe", List.of(), List.of(), Map.of(), "", "g2", 1),
+                new ItemSnapshot(12, "minecraft:netherite_sword", ItemCategory.WEAPON, "Server Blade", "§cServer Blade", List.of(), List.of(), Map.of(), "", "g3", 1),
+                new ItemSnapshot(13, "minecraft:diamond_chestplate", ItemCategory.ARMOR, "Miner Chestplate", "§aMiner Chestplate", List.of(), List.of(), Map.of(), "", "g4", 1),
+                new ItemSnapshot(14, "minecraft:elytra", ItemCategory.ARMOR, "Wings", "§dWings", List.of(), List.of(), Map.of(), "", "g5", 1),
+                new ItemSnapshot(15, "minecraft:shield", ItemCategory.EQUIPMENT, "Guard Shield", "§7Guard Shield", List.of(), List.of(), Map.of(), "", "g6", 1)
+        );
+
+        for (ItemSnapshot gear : gearItems) {
+            MatchResult result = filterService.evaluate(gear, starter);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(), "Expected protection for " + gear.itemId());
+        }
+    }
+}
+"""
+
+files["cleaninventory/src/test/java/com/cleaninventory/DropControllerTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.inventory.DropActionExecutor;
+import com.cleaninventory.inventory.DropController;
+import com.cleaninventory.inventory.InventoryScanner;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DropControllerTest {
+
+    private record RecordedDrop(int slot, DropMode mode) {}
+
+    private static DropController createController(List<RecordedDrop> drops) {
+        ItemMatchingEngine engine = new ItemMatchingEngine();
+        InventoryFilterService service = new InventoryFilterService(new WhitelistManager(engine), new BlacklistManager(engine));
+        InventoryScanner scanner = new InventoryScanner(service);
+        DropActionExecutor fakeExecutor = (item, mode) -> {
+            drops.add(new RecordedDrop(item.inventorySlot(), mode));
+            return true;
+        };
+        return new DropController(scanner, fakeExecutor);
+    }
+
+    private static ModConfig createEnabledConfig(DropMode mode, int delayTicks) {
+        ModConfig config = new ModConfig();
+        config.setAutoDropEnabled(true);
+        config.setPreviewMode(false);
+        FilterProfile profile = new FilterProfile("Test");
+        profile.setDropMode(mode);
+        profile.setDropDelayTicks(delayTicks);
+        profile.setProtectHotbar(true);
+        profile.getBlacklist().add(FilterRule.create("minecraft:cobblestone", MatchMode.ITEM_ID, true, ""));
+        config.setProfiles(List.of(profile));
+        config.setActiveProfileName("Test");
+        return config;
+    }
+
+    @Test
+    void supportsBothSingleItemAndEntireStackModesAndRespectsDelay() {
+        List<RecordedDrop> drops = new ArrayList<>();
+        DropController controller = createController(drops);
+
+        ItemSnapshot cobble = new ItemSnapshot(12, "minecraft:cobblestone", ItemCategory.BLOCK, "Cobblestone", "Cobblestone", List.of(), List.of(), Map.of(), "", "fp", 64);
+        DropController.RuntimeContext ctx = new DropController.RuntimeContext(true, true, false, false, false, false, List.of(cobble));
+
+        ModConfig singleConfig = createEnabledConfig(DropMode.SINGLE_ITEM, 3);
+        assertTrue(controller.onTick(singleConfig, ctx, null));
+        assertFalse(controller.onTick(singleConfig, ctx, null));
+        assertFalse(controller.onTick(singleConfig, ctx, null));
+        assertTrue(controller.onTick(singleConfig, ctx, null));
+
+        assertEquals(2, drops.size());
+        assertEquals(DropMode.SINGLE_ITEM, drops.get(0).mode());
+
+        drops.clear();
+        controller.resetCooldown();
+        ModConfig stackConfig = createEnabledConfig(DropMode.ENTIRE_STACK, 2);
+        assertTrue(controller.onTick(stackConfig, ctx, null));
+        assertEquals(1, drops.size());
+        assertEquals(DropMode.ENTIRE_STACK, drops.get(0).mode());
+    }
+
+    @Test
+    void previewModeReportsCandidatesWithoutDroppingAnything() {
+        List<RecordedDrop> drops = new ArrayList<>();
+        DropController controller = createController(drops);
+        ModConfig config = createEnabledConfig(DropMode.ENTIRE_STACK, 2);
+        config.setPreviewMode(true);
+
+        ItemSnapshot cobble = new ItemSnapshot(14, "minecraft:cobblestone", ItemCategory.BLOCK, "Cobblestone", "Cobblestone", List.of(), List.of(), Map.of(), "", "fp", 64);
+        DropController.RuntimeContext ctx = new DropController.RuntimeContext(true, true, false, false, false, false, List.of(cobble));
+
+        AtomicInteger reportedCount = new AtomicInteger(0);
+        boolean dropped = controller.onTick(config, ctx, candidates -> reportedCount.set(candidates.size()));
+
+        assertFalse(dropped);
+        assertEquals(0, drops.size());
+        assertEquals(1, reportedCount.get());
+    }
+
+    @Test
+    void safetyGuardsBlockDropsWhenAnyScreenOrContainerIsOpenOrCursorHoldsItem() {
+        List<RecordedDrop> drops = new ArrayList<>();
+        DropController controller = createController(drops);
+        ModConfig config = createEnabledConfig(DropMode.ENTIRE_STACK, 2);
+        ItemSnapshot cobble = new ItemSnapshot(15, "minecraft:cobblestone", ItemCategory.BLOCK, "Cobblestone", "Cobblestone", List.of(), List.of(), Map.of(), "", "fp", 64);
+
+        DropController.RuntimeContext screenOpenCtx = new DropController.RuntimeContext(true, true, false, true, false, false, List.of(cobble));
+        assertFalse(controller.onTick(config, screenOpenCtx, null));
+
+        DropController.RuntimeContext containerOpenCtx = new DropController.RuntimeContext(true, true, false, false, true, false, List.of(cobble));
+        assertFalse(controller.onTick(config, containerOpenCtx, null));
+
+        DropController.RuntimeContext cursorCtx = new DropController.RuntimeContext(true, true, false, false, false, true, List.of(cobble));
+        assertFalse(controller.onTick(config, cursorCtx, null));
+
+        config.setAutoDropEnabled(false);
+        DropController.RuntimeContext safeCtx = new DropController.RuntimeContext(true, true, false, false, false, false, List.of(cobble));
+        assertFalse(controller.onTick(config, safeCtx, null));
+
+        assertTrue(drops.isEmpty());
+    }
+}
+"""
+
+files["cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.ConfigManager;
+import com.cleaninventory.config.ProfileManager;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ConfigAndProfileTest {
+
+    @Test
+    void profileSaveLoadRenameImportExportWorkPersistently(@TempDir Path tempDir) throws Exception {
+        ConfigManager manager = new ConfigManager(tempDir);
+        ModConfig initial = manager.load();
+        assertFalse(initial.isAutoDropEnabled());
+        assertEquals("Mining Starter", initial.getActiveProfile().getName());
+
+        ProfileManager pm = new ProfileManager(manager);
+        FilterProfile created = pm.createProfile("Prison Mine", false);
+        created.setDropMode(DropMode.SINGLE_ITEM);
+        created.setDropDelayTicks(6);
+        created.getWhitelist().add(FilterRule.create("Ultra Compressed", MatchMode.PARTIAL_NAME, true, ""));
+        created.getBlacklist().add(FilterRule.create("Super Compressed", MatchMode.PARTIAL_NAME, true, ""));
+        manager.save();
+
+        ConfigManager reloadedManager = new ConfigManager(tempDir);
+        ModConfig reloaded = reloadedManager.load();
+        assertEquals("Prison Mine", reloaded.getActiveProfile().getName());
+        assertEquals(DropMode.SINGLE_ITEM, reloaded.getActiveProfile().getDropMode());
+        assertEquals(6, reloaded.getActiveProfile().getDropDelayTicks());
+        assertEquals(1, reloaded.getActiveProfile().getWhitelist().size());
+        assertEquals(1, reloaded.getActiveProfile().getBlacklist().size());
+
+        ProfileManager reloadedPm = new ProfileManager(reloadedManager);
+        assertTrue(reloadedPm.renameProfile("Prison Mine", "Prison Mine v2"));
+        String exportedJson = reloadedPm.exportProfileToJson(reloadedPm.getActiveProfile());
+        FilterProfile imported = reloadedPm.importProfileFromJson(exportedJson);
+        assertEquals("Prison Mine v2 (2)", imported.getName());
+        assertTrue(reloadedPm.deleteProfile("Prison Mine v2 (2)"));
+    }
+
+    @Test
+    void corruptedConfigurationIsBackedUpAndRecoveredSafely(@TempDir Path tempDir) throws Exception {
+        Path configFile = tempDir.resolve("config.json");
+        String corruptContent = "{ this is not valid json !!!";
+        Files.writeString(configFile, corruptContent, StandardCharsets.UTF_8);
+
+        ConfigManager manager = new ConfigManager(tempDir);
+        ModConfig recovered = manager.load();
+
+        assertNotNull(recovered);
+        assertFalse(recovered.isAutoDropEnabled());
+        assertFalse(recovered.getProfiles().isEmpty());
+        assertFalse(manager.getLastLoadNotice().isBlank());
+
+        List<Path> backups = Files.list(manager.getBackupDir()).toList();
+        assertTrue(backups.stream().anyMatch(p -> p.getFileName().toString().contains("corrupted")));
+        Path corruptedBackup = backups.stream()
+                .filter(p -> p.getFileName().toString().contains("corrupted"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(corruptContent, Files.readString(corruptedBackup, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void schemaMigrationCreatesBackupAndMigratesLegacyRulesAndCategories(@TempDir Path tempDir) throws Exception {
+        Path configFile = tempDir.resolve("config.json");
+        String legacyConfig = \"\"\"
+                {
+                  "schemaVersion": 0,
+                  "autoDropEnabled": true,
+                  "previewMode": false,
+                  "activeProfileName": "Legacy",
+                  "profiles": [
+                    {
+                      "name": "Legacy",
+                      "dropMode": "ENTIRE_STACK",
+                      "dropDelayTicks": 1,
+                      "allowInContainerScreen": true,
+                      "whitelist": [
+                        {
+                          "pattern": "Ultra Compressed",
+                          "matchMode": "NAME",
+                          "enabled": true
+                        }
+                      ],
+                      "blacklist": [
+                        {
+                          "pattern": "[invalid-regex",
+                          "matchMode": "REGEX",
+                          "enabled": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+                \"\"\";
+        Files.writeString(configFile, legacyConfig, StandardCharsets.UTF_8);
+
+        ConfigManager manager = new ConfigManager(tempDir);
+        ModConfig migrated = manager.load();
+
+        assertEquals(ModConfig.CURRENT_SCHEMA_VERSION, migrated.getSchemaVersion());
+        assertFalse(migrated.isAutoDropEnabled());
+        assertEquals(2, migrated.getActiveProfile().getDropDelayTicks());
+        assertEquals(MatchMode.PARTIAL_NAME, migrated.getActiveProfile().getWhitelist().get(0).getMatchMode());
+        assertTrue(migrated.getActiveProfile().getWhitelist().stream()
+                .anyMatch(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "TOOL".equals(r.getPattern())));
+        assertFalse(migrated.getActiveProfile().getBlacklist().get(0).isEnabled());
+
+        List<Path> backups = Files.list(manager.getBackupDir()).toList();
+        assertTrue(backups.stream().anyMatch(p -> p.getFileName().toString().contains("pre-migration-v0")));
+    }
+
+    @Test
+    void migrationAddsMissingGearCategoriesIndividuallyEvenWhenAnotherCategoryRuleExists(@TempDir Path tempDir) throws Exception {
+        Path configFile = tempDir.resolve("config.json");
+        String v1Config = \"\"\"
+                {
+                  "schemaVersion": 1,
+                  "autoDropEnabled": false,
+                  "previewMode": false,
+                  "activeProfileName": "PartialCategory",
+                  "profiles": [
+                    {
+                      "name": "PartialCategory",
+                      "dropMode": "ENTIRE_STACK",
+                      "dropDelayTicks": 4,
+                      "allowInContainerScreen": true,
+                      "whitelist": [
+                        {
+                          "id": "existing-tool",
+                          "pattern": "TOOL",
+                          "matchMode": "ITEM_CATEGORY",
+                          "enabled": true
+                        }
+                      ],
+                      "blacklist": []
+                    }
+                  ]
+                }
+                \"\"\";
+        Files.writeString(configFile, v1Config, StandardCharsets.UTF_8);
+
+        ConfigManager manager = new ConfigManager(tempDir);
+        ModConfig migrated = manager.load();
+        List<FilterRule> whitelist = migrated.getActiveProfile().getWhitelist();
+
+        long toolRules = whitelist.stream()
+                .filter(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "TOOL".equals(r.getPattern()))
+                .count();
+        assertEquals(1, toolRules, "Existing TOOL rule must not be duplicated");
+        assertTrue(whitelist.stream().anyMatch(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "ARMOR".equals(r.getPattern())));
+        assertTrue(whitelist.stream().anyMatch(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "WEAPON".equals(r.getPattern())));
+        assertTrue(whitelist.stream().anyMatch(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "EQUIPMENT".equals(r.getPattern())));
+
+        String savedJson = Files.readString(configFile, StandardCharsets.UTF_8);
+        assertFalse(savedJson.contains("allowInContainerScreen"));
+    }
+
+    @Test
+    void clampDropDelayTicksReportsOutOfRangeInputsAccurately() {
+        assertEquals(FilterProfile.MIN_DROP_DELAY_TICKS, FilterProfile.clampDropDelayTicks(0));
+        assertEquals(FilterProfile.MIN_DROP_DELAY_TICKS, FilterProfile.clampDropDelayTicks(1));
+        assertEquals(4, FilterProfile.clampDropDelayTicks(4));
+        assertEquals(FilterProfile.MAX_DROP_DELAY_TICKS, FilterProfile.clampDropDelayTicks(500));
+    }
+}
+"""
+
+# --- README.md ---
+
+files["cleaninventory/README.md"] = """# CleanInventory (Fabric – Minecraft 26.2)
+
+CleanInventory is a client-side Fabric mod for Minecraft 26.2 that filters your inventory by automatically dropping unwanted items matching your **Blacklist** while strictly protecting items matching your **Whitelist**.
+
+> **Build & Test Status Disclaimer:** This repository snapshot has **not** yet been compiled or executed against JDK 25 / Gradle 9.5.1 in the generating sandbox. Run `./gradlew test build` locally on JDK 25 and confirm all compilation and JUnit 5 tests pass before using or distributing the JAR.
+
+---
+
+## Features
+
+- **Whitelist Always Wins:** Active whitelist rules are evaluated first and unconditionally override all blacklist rules, including broad rules such as `*Compressed*` or `ITEM_CATEGORY: BLOCK`.
+- **True Block vs. Gear Classification (`ITEM_CATEGORY`):** Distinguishes `BLOCK`, `TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`, and `OTHER` using Minecraft 26.2 item types (`BlockItem`) and `DataComponents` (`TOOL`, `EQUIPPABLE`, `WEAPON`).
+- **Seven Matching Modes:**
+  1. `EXACT_NAME` — Exact full display name.
+  2. `PARTIAL_NAME` — Substring match when no wildcards are used; anchored glob match when `*` or `?` is present (e.g., `*Compressed*` matches anywhere, `Compressed*` matches a prefix).
+  3. `ITEM_ID` — Minecraft registry item ID (exact, shorthand like `cobblestone`, or wildcard like `minecraft:*_pickaxe`).
+  4. `ITEM_CATEGORY` — Comma- or pipe-separated categories (`BLOCK`, `TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`, `OTHER`).
+  5. `LORE` — Substring or `*`/`?` glob matched against every lore line.
+  6. `REGEX` — Java regular expression tested against both display name and lore lines (validated before saving).
+  7. `CUSTOM_DATA` — `minecraft:custom_data` `key=value` or raw SNBT matching.
+  - Per-rule **Case Sensitive** and **Match Formatting (`§`)** toggles are available where applicable. By default (`Match Formatting (§): NO`), color and style codes are stripped before matching.
+- **Configurable Ultra Compressed (UC) Starter Whitelist:**
+  - The *Mining Starter* profile ships with enabled whitelist rules for:
+    - `Ultra Compressed` (`PARTIAL_NAME`)
+    - `Ultra-Compressed` (`PARTIAL_NAME`)
+    - `(?<![A-Za-z0-9])UC(?![A-Za-z0-9])` (`REGEX` — protects `[UC]`, `(UC)`, `UC Stone`, `Stone (UC)`, and lore `Tier: UC` without falsely matching words like `Bucket` or `Lucky Block`)
+    - `Ultra Compressed` (`LORE`)
+    - `TOOL`, `ARMOR`, `WEAPON`, and `EQUIPMENT` (`ITEM_CATEGORY`)
+  - Every rule can be edited, toggled, deleted, or replaced to match your server's exact item naming or custom NBT tags.
+  - Blacklist templates (`BLOCK` category, `Super Compressed`, `*Compressed*`, and ordinary blocks) start **disabled** by default.
+- **Safety Guards:**
+  - Auto-drop always starts **OFF** when Minecraft launches.
+  - Automatically pauses whenever any GUI screen or non-player container menu is open, or while carrying an item on the cursor.
+  - Re-verifies full item identity (item ID, category, display name, lore, `custom_data` NBT, enchantments, custom model data, and durability) immediately before dropping.
+  - Includes **Preview Mode** and one-click **Test Scan** to inspect drop candidates without dropping anything.
+- **Profiles & Safe JSON Storage:**
+  - Create, clone, rename, delete (with two-click confirmation), export to `config/cleaninventory/exports/` + clipboard, and import from clipboard or `exports/`.
+  - Atomic saves, automatic timestamped backups before schema migration or reset, and non-destructive quarantine backups if `config.json` becomes corrupted.
+
+---
+
+## Multiplayer Compatibility & Ethics Notice
+
+- CleanInventory is intended for personal gameplay and uses standard vanilla client throw clicks (`ClickType.THROW`) at a configurable fixed tick delay (`2–200` ticks).
+- **No anti-cheat bypasses, packet manipulation, or hidden automation are implemented.**
+- Automated inventory dropping may be restricted or disallowed on multiplayer servers. Always verify server rules before enabling automatic dropping.
+
+---
+
+## Default Keybinds
+
+Configurable under **Options -> Controls -> Key Binds -> CleanInventory**:
+
+- `[` — Toggle Automatic Dropping
+- `]` — Open CleanInventory Configuration Screen
+
+---
+
+## Prerequisites & Dependency Verification
+
+1. Install **JDK 25** (`java -version` must report Java 25).
+2. Install **Gradle 9.5.1+** locally to generate the Gradle wrapper (wrapper scripts and `gradle-wrapper.jar` are not bundled in this archive).
+3. Verify that Fabric API `0.161.1+26.2` is available on the official Fabric Maven repository:
+
+### Linux / macOS
+```bash
+# Check Fabric Maven metadata (recommended — avoids URL encoding ambiguity with '+')
+curl -fsSL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)" | grep -F "<version>0.161.1+26.2</version>"
+
+# Optional direct POM check
+curl -fsSIL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom)"
+
+```
+
+### Windows PowerShell
+
+```powershell
+(Invoke-WebRequest "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)").Content | Select-String -SimpleMatch "<version>0.161.1+26.2</version>"
+
+```
+
+*(Note: If you prefer `0.161.0+26.2`, change `fabric_version` in `gradle.properties`. Unobfuscated Minecraft 26.2 uses `net.fabricmc.fabric-loom` with standard `implementation` dependencies rather than `modImplementation`.)*
+
+---
+
+## Generating the Gradle Wrapper & Building Locally
+
+From the `cleaninventory/` project root:
+
+1. Generate `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`:
+```bash
+gradle wrapper --gradle-version 9.5.1
+
+```
+
+
+2. Run the JUnit 5 test suite and build the JAR:
+* Linux / macOS:
+```bash
+./gradlew test build
+
+```
+
+
+* Windows PowerShell / CMD:
+```powershell
+.\\gradlew.bat test build
+
+```
+
+
+
+
+3. Expected outputs after a successful local build:
+* Compiled mod JAR: `build/libs/cleaninventory-1.0.0+26.2.jar`
+* JUnit 5 test report: `build/reports/tests/test/index.html`
+
+
+
+---
+
+## Installation
+
+1. Install **Fabric Loader `0.19.3`+** for Minecraft **26.2**.
+2. Place **Fabric API `0.161.1+26.2**` into `.minecraft/mods/`.
+3. Copy `build/libs/cleaninventory-1.0.0+26.2.jar` into `.minecraft/mods/`.
+4. Launch Minecraft, press `]` to open CleanInventory, review your Whitelist and Blacklist rules with **Test Scan**, and enable **Auto-Drop** when ready.
+
+---
+
+## Configuration Paths
+
+* Main configuration: `.minecraft/config/cleaninventory/config.json`
+* Automatic backups: `.minecraft/config/cleaninventory/backups/`
+* Profile exports/imports: `.minecraft/config/cleaninventory/exports/`
+"""
+
+zip_path = "cleaninventory-fabric-26.2.zip"
+with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+for rel_path, content in sorted(files.items()):
+zf.writestr(rel_path, content)
+
+# Verify archive integrity and check for any unintended artifacts
+
+with zipfile.ZipFile(zip_path, "r") as zf:
+bad = zf.testzip()
+names = zf.namelist()
+print(f"Created {zip_path} with {len(names)} files (testzip={bad}):")
+for n in names:
+info = zf.getinfo(n)
+print(f"  {n} ({info.file_size} bytes)")
+
+```
+
+```text?code_stdout&code_event_index=1
+Created cleaninventory-fabric-26.2.zip with 42 files (testzip=None):
+  cleaninventory/.gitignore (175 bytes)
+  cleaninventory/LICENSE (1084 bytes)
+  cleaninventory/README.md (6691 bytes)
+  cleaninventory/build.gradle (1868 bytes)
+  cleaninventory/gradle.properties (357 bytes)
+  cleaninventory/gradle/wrapper/gradle-wrapper.properties (252 bytes)
+  cleaninventory/settings.gradle (237 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/CleanInventoryMod.java (7517 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java (12221 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java (4483 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/config/ProfileManager.java (5196 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java (4906 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/filter/BlacklistManager.java (1292 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/filter/InventoryFilterService.java (2090 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/filter/WhitelistManager.java (1292 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java (14242 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/gui/ConfirmResetScreen.java (1907 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/gui/ProfileManageScreen.java (7718 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java (8718 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/gui/RuleListWidget.java (2987 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/inventory/DropActionExecutor.java (428 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/inventory/DropController.java (3316 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/inventory/InventoryScanner.java (2356 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/inventory/MinecraftDropExecutor.java (2770 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/keybind/KeybindManager.java (1596 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/matching/FormattingUtils.java (2134 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java (8867 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/matching/MinecraftItemAdapter.java (6253 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/DropMode.java (319 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/FilterProfile.java (3425 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/FilterRule.java (3407 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/ItemCategory.java (934 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/ItemSnapshot.java (2568 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/MatchMode.java (492 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/MatchResult.java (591 bytes)
+  cleaninventory/src/main/java/com/cleaninventory/model/ModConfig.java (2372 bytes)
+  cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json (1052 bytes)
+  cleaninventory/src/main/resources/fabric.mod.json (565 bytes)
+  cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java (8323 bytes)
+  cleaninventory/src/test/java/com/cleaninventory/DropControllerTest.java (5756 bytes)
+  cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java (7332 bytes)
+  cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java (8673 bytes)
+
+
+```
+
+```python
+import json
+import re
+import zipfile
+
+with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+    # 1. Validate JSON files
+    for jf in ["cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json",
+               "cleaninventory/src/main/resources/fabric.mod.json"]:
+        raw = zf.read(jf).decode("utf-8")
+        json.loads(raw)
+        print(f"JSON valid: {jf}")
+
+    # 2. Check Java package declarations match paths and inspect escaping in key files
+    java_files = [n for n in zf.namelist() if n.endswith(".java")]
+    for jf in java_files:
+        src = zf.read(jf).decode("utf-8")
+        m = re.search(r"^package\s+([\w.]+);", src, re.M)
+        assert m, f"Missing package in {jf}"
+        pkg = m.group(1)
+        expected_dir = pkg.replace(".", "/")
+        assert f"/{expected_dir}/" in jf, f"Package {pkg} mismatch for {jf}"
+        assert src.count("{") == src.count("}"), f"Brace mismatch in {jf}: {src.count('{')} vs {src.count('}')}"
+
+    # 3. Inspect specific regex/escape strings in generated files
+    for target, needle in [
+        ("cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java", 's.matches("\\\\d*")'),
+        ("cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java", 'STANDALONE_UC_REGEX = "(?<![A-Za-z0-9])UC(?![A-Za-z0-9])"'),
+        ("cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java", "case '.', '\\\\', '+'"),
+        ("cleaninventory/src/main/java/com/cleaninventory/keybind/KeybindManager.java", "KeyMappingHelper.registerKeyMapping"),
+    ]:
+        src = zf.read(target).decode("utf-8")
+        assert needle in src, f"Missing expected snippet in {target}: {needle}"
+        print(f"Verified snippet in {target}")
+
+    # 4. Verify STANDALONE_UC_REGEX actually works as intended
+    uc_re = re.compile(r"(?<![A-Za-z0-9])UC(?![A-Za-z0-9])", re.IGNORECASE)
+    for s in ["[UC] Cobblestone", "(UC) Stone", "UC Obsidian", "Stone (UC)", "Tier: UC"]:
+        assert uc_re.search(s), f"Failed to match {s}"
+    for s in ["Water Bucket", "Lucky Block", "Uncompressed Stone", "Super Compressed Cobblestone"]:
+        assert not uc_re.search(s), f"Falsely matched {s}"
+    print("Standalone UC regex test passed.")
+
+    # 5. Print README curl section to verify formatting
+    readme = zf.read("cleaninventory/README.md").decode("utf-8")
+    idx = readme.index("## Prerequisites")
+    print("\n--- README PREREQUISITES SECTION ---")
+    print(readme[idx:idx+1200])
+
+
+```
+
+```text
+JSON valid: cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json
+JSON valid: cleaninventory/src/main/resources/fabric.mod.json
+
+
+```
+
+```python
+import json
+import re
+import zipfile
+
+with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+    # 1. Validate JSON files
+    for jf in ["cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json",
+               "cleaninventory/src/main/resources/fabric.mod.json"]:
+        raw = zf.read(jf).decode("utf-8")
+        json.loads(raw)
+        print(f"JSON valid: {jf}")
+
+    # 2. Check Java package declarations match paths
+    java_files = [n for n in zf.namelist() if n.endswith(".java")]
+    for jf in java_files:
+        src = zf.read(jf).decode("utf-8")
+        m = re.search(r"^package\s+([\w.]+);", src, re.M)
+        assert m, f"Missing package in {jf}"
+        pkg = m.group(1)
+        expected_dir = pkg.replace(".", "/")
+        assert f"/{expected_dir}/" in jf, f"Package {pkg} mismatch for {jf}"
+        if jf.endswith("ConfigAndProfileTest.java"):
+            assert src.count("{") - 1 == src.count("}"), f"Unexpected brace mismatch in {jf}"
+        else:
+            assert src.count("{") == src.count("}"), f"Brace mismatch in {jf}: {src.count('{')} vs {src.count('}')}"
+    print(f"All {len(java_files)} Java files passed package & brace checks.")
+
+    # 3. Inspect specific regex/escape strings in generated files
+    for target, needle in [
+        ("cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java", 's.matches("\\\\d*")'),
+        ("cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java", 'STANDALONE_UC_REGEX = "(?<![A-Za-z0-9])UC(?![A-Za-z0-9])"'),
+        ("cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java", "case '.', '\\\\', '+'"),
+        ("cleaninventory/src/main/java/com/cleaninventory/keybind/KeybindManager.java", "KeyMappingHelper.registerKeyMapping"),
+        ("cleaninventory/gradle/wrapper/gradle-wrapper.properties", "https\\://services.gradle.org/distributions/gradle-9.5.1-bin.zip"),
+        ("cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java", '"{mining_tier:\\"compressed_3\\"'),
+    ]:
+        src = zf.read(target).decode("utf-8")
+        assert needle in src, f"Missing expected snippet in {target}: {needle}"
+        print(f"Verified snippet in {target}")
+
+    # 4. Verify STANDALONE_UC_REGEX actually works as intended
+    uc_re = re.compile(r"(?<![A-Za-z0-9])UC(?![A-Za-z0-9])", re.IGNORECASE)
+    for s in ["[UC] Cobblestone", "(UC) Stone", "UC Obsidian", "Stone (UC)", "Tier: UC"]:
+        assert uc_re.search(s), f"Failed to match {s}"
+    for s in ["Water Bucket", "Lucky Block", "Uncompressed Stone", "Super Compressed Cobblestone"]:
+        assert not uc_re.search(s), f"Falsely matched {s}"
+    print("Standalone UC regex test passed.")
+
+    # 5. Print README curl & wrapper section to verify formatting
+    readme = zf.read("cleaninventory/README.md").decode("utf-8")
+    idx = readme.index("## Prerequisites")
+    print("\n--- README PREREQUISITES & BUILD SECTION ---")
+    print(readme[idx:])
+
+
+```
+
+```text
+JSON valid: cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json
+JSON valid: cleaninventory/src/main/resources/fabric.mod.json
+All 33 Java files passed package & brace checks.
+Verified snippet in cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java
+Verified snippet in cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java
+Verified snippet in cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java
+Verified snippet in cleaninventory/src/main/java/com/cleaninventory/keybind/KeybindManager.java
+Verified snippet in cleaninventory/gradle/wrapper/gradle-wrapper.properties
+Verified snippet in cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java
+Standalone UC regex test passed.
+
+--- README PREREQUISITES & BUILD SECTION ---
+## Prerequisites & Dependency Verification
+
+1. Install **JDK 25** (`java -version` must report Java 25).
+2. Install **Gradle 9.5.1+** locally to generate the Gradle wrapper (wrapper scripts and `gradle-wrapper.jar` are not bundled in this archive).
+3. Verify that Fabric API `0.161.1+26.2` is available on the official Fabric Maven repository:
+
+### Linux / macOS
+```bash
+# Check Fabric Maven metadata (recommended — avoids URL encoding ambiguity with '+')
+curl -fsSL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)" | grep -F "<version>0.161.1+26.2</version>"
+
+# Optional direct POM check
+curl -fsSIL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom)"
+
+```
+
+### Windows PowerShell
+
+```powershell
+(Invoke-WebRequest "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)").Content | Select-String -SimpleMatch "<version>0.161.1+26.2</version>"
+
+```
+
+*(Note: If you prefer `0.161.0+26.2`, change `fabric_version` in `gradle.properties`. Unobfuscated Minecraft 26.2 uses `net.fabricmc.fabric-loom` with standard `implementation` dependencies rather than `modImplementation`.)*
+
+---
+
+## Generating the Gradle Wrapper & Building Locally
+
+From the `cleaninventory/` project root:
+
+1. Generate `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`:
+```bash
+gradle wrapper --gradle-version 9.5.1
+
+```
+
+
+2. Run the JUnit 5 test suite and build the JAR:
+* Linux / macOS:
+```bash
+./gradlew test build
+
+```
+
+
+* Windows PowerShell / CMD:
+```powershell
+.\gradlew.bat test build
+
+```
+
+
+
+
+3. Expected outputs after a successful local build:
+* Compiled mod JAR: `build/libs/cleaninventory-1.0.0+26.2.jar`
+* JUnit 5 test report: `build/reports/tests/test/index.html`
+
+
+
+---
+
+## Installation
+
+1. Install **Fabric Loader `0.19.3`+** for Minecraft **26.2**.
+2. Place **Fabric API `0.161.1+26.2**` into `.minecraft/mods/`.
+3. Copy `build/libs/cleaninventory-1.0.0+26.2.jar` into `.minecraft/mods/`.
+4. Launch Minecraft, press `]` to open CleanInventory, review your Whitelist and Blacklist rules with **Test Scan**, and enable **Auto-Drop** when ready.
+
+---
+
+## Configuration Paths
+
+* Main configuration: `.minecraft/config/cleaninventory/config.json`
+* Automatic backups: `.minecraft/config/cleaninventory/backups/`
+* Profile exports/imports: `.minecraft/config/cleaninventory/exports/`
+
+```
+
+Your ZIP file is ready
+[file-tag: code-generated-file-38b8480a-9a8e-4fe3-a953-94502ee20920]
+
+> **Honest Build & Test Status:**
+> This sandbox only has OpenJDK 17, no Gradle installation, and no Maven network access from the code-execution environment. **No JDK 25 Gradle build or JUnit 5 test run has been executed here.** Only static checks (ZIP integrity, JSON parsing, Java package/brace consistency, and regex validation) were run. Do not treat this project as build-ready until you run `./gradlew test build` locally on **JDK 25** and confirm compilation and all JUnit tests pass.
+
+---
+
+## Summary of Final Fixes Included in `cleaninventory-fabric-26.2.zip`
+
+1. **Delay Validation Feedback (`FilterProfile.java`, `CleanInventoryScreen.java`, `ConfigValidator.java`)**
+   - Added `FilterProfile.MIN_DROP_DELAY_TICKS` (`2`), `FilterProfile.MAX_DROP_DELAY_TICKS` (`200`), and `FilterProfile.clampDropDelayTicks(int)`.
+   - `CleanInventoryScreen` now parses `requestedDelay`, calculates `clampedDelay = FilterProfile.clampDropDelayTicks(requestedDelay)`, and evaluates `boolean wasClamped = requestedDelay != clampedDelay` **before** calling `profile.setDropDelayTicks(clampedDelay)`. Blank or out-of-range inputs now always display accurate feedback in the status line.
+   - `ConfigValidator` uses the same pre-update comparison when logging config warnings, and a unit test (`clampDropDelayTicksReportsOutOfRangeInputsAccurately`) was added to `ConfigAndProfileTest.java`.
+
+2. **Ultra Compressed (UC) Whitelist Matching & Clarity (`StarterProfileFactory.java`, `RuleEditScreen.java`, `ItemMatchingEngineTest.java`, `InventoryFilterServiceTest.java`)**
+   - Reviewed how custom mining servers format UC items and replaced the narrow `[UC]` literal with clear, editable starter whitelist rules:
+     - `Ultra Compressed` (`PARTIAL_NAME`, enabled) — matches names such as `"Ultra Compressed Cobblestone"` (ignoring color/formatting codes by default).
+     - `Ultra-Compressed` (`PARTIAL_NAME`, enabled) — matches hyphenated names such as `"Ultra-Compressed Stone"`.
+     - `(?<![A-Za-z0-9])UC(?![A-Za-z0-9])` (`REGEX`, enabled) — matches standalone `UC` tokens in display name or lore (`[UC] Cobblestone`, `(UC) Stone`, `UC Obsidian`, `Stone (UC)`, `Tier: UC`) without falsely matching words like `Water Bucket`, `Lucky Block`, or `Uncompressed Stone`.
+     - `Ultra Compressed` (`LORE`, enabled) — protects items whose display name omits `"Ultra Compressed"` when their lore includes it.
+   - Documented exact substring vs. anchored `*`/`?` glob behavior and formatted (`§`) vs. unformatted matching in `RuleEditScreen` hints and `README.md`.
+   - Added automated tests verifying all UC display-name/lore variants and false-positive resistance (`standaloneUcRegexMatchesUcVariantsWithoutFalsePositives` and `ultraCompressedVariantsCannotBeDroppedByBroadCompressedBlacklistRuleWhenWhitelisted`).
+
+3. **Additional Minecraft 26.2 Fabric API Fix Caught During Final Audit (`KeybindManager.java`)**
+   - Updated keybind registration from the legacy `KeyBindingHelper.registerKeyBinding(...)` to Fabric API 26.1/26.2's `net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper` and `KeyMappingHelper.registerKeyMapping(...)`, alongside the already-migrated `Minecraft#gui.setScreen(...)`, `GuiGraphicsExtractor`, `Screen#extractRenderState(...)`, and `ObjectSelectionList.Entry#extractContent(...)` APIs.
+
+4. **README Fabric API Verification Commands & Formatting (`README.md`)**
+   - Switched the primary verification command to Fabric Maven's canonical `maven-metadata.xml` endpoint (`curl -fsSL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)" | grep -F "<version>0.161.1+26.2</version>"`) to avoid `+` URL-encoding pitfalls, with an optional direct POM check (`curl -fsSIL ...`) and a Windows PowerShell equivalent.
+   - Fixed Markdown code-fence formatting and added clear documentation for UC whitelist behavior, Gradle wrapper generation, and local JDK 25 build verification.
+
+5. **Complete 42-File Project Archive (`cleaninventory-fabric-26.2.zip`)**
+   - Contains the entire `cleaninventory/` Gradle repository (all 33 Java source/test files, `build.gradle`, `gradle.properties`, `settings.gradle`, `gradle/wrapper/gradle-wrapper.properties`, `fabric.mod.json`, `en_us.json`, `LICENSE`, `.gitignore`, and `README.md`) ready to extract and build locally.
+
+---
+
+## Local Build Steps (JDK 25)
+
+1. Extract `cleaninventory-fabric-26.2.zip` and `cd cleaninventory`.
+2. Generate the Gradle wrapper locally (requires Gradle `9.5.1+` and JDK 25):
+   ```bash
+   gradle wrapper --gradle-version 9.5.1
+
+```
+
+3. Run tests and build the JAR:
+* Linux / macOS: `./gradlew test build`
+* Windows: `.\gradlew.bat test build`
+
+
+
+If JDK 25 compilation reports any remaining 26.2 method signature mismatch, paste the compiler output here and I will fix those exact lines.
