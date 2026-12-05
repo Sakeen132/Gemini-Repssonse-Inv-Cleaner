@@ -1,0 +1,2638 @@
+```python
+import os, zipfile
+
+print("CWD:", os.getcwd())
+print("Files in CWD:", os.listdir("."))
+if os.path.exists("cleaninventory-fabric-26.2.zip"):
+    with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+        print("ZIP entries:", len(zf.namelist()))
+        for target in [
+            "cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java",
+            "cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java",
+            "cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java",
+            "cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java",
+            "cleaninventory/src/main/java/com/cleaninventory/model/ModConfig.java",
+            "cleaninventory/src/main/java/com/cleaninventory/model/FilterRule.java",
+            "cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java",
+            "cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java",
+            "cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java",
+        ]:
+            print(f"=== {target} ===")
+            print(zf.read(target).decode("utf-8")[:400])
+
+
+```
+
+```text
+CWD: /home/bard
+Files in CWD: ['cleaninventory-fabric-26.2.zip', 'CleanInventory-Fabric-26.2.md']
+ZIP entries: 42
+=== cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java ===
+package com.cleaninventory.config;
+
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.List;
+
+public final class StarterProfileFactory {
+    public static final String STANDALONE_UC_REGEX = "(?<![A-Za-z0-9])UC(?![A
+=== cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java ===
+package com.cleaninventory.matching;
+
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.
+=== cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java ===
+package com.cleaninventory.config;
+
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+
+=== cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java ===
+package com.cleaninventory.config;
+
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.ArrayList;
+import java.uti
+=== cleaninventory/src/main/java/com/cleaninventory/model/ModConfig.java ===
+package com.cleaninventory.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public final class ModConfig {
+    public static final int CURRENT_SCHEMA_VERSION = 2;
+
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
+    private boolean autoDropEnabled = false;
+    private boolean previewMode = false;
+    private String activeProfileName = "Mining Starter";
+=== cleaninventory/src/main/java/com/cleaninventory/model/FilterRule.java ===
+package com.cleaninventory.model;
+
+import java.util.Objects;
+import java.util.UUID;
+
+public final class FilterRule {
+    private String id;
+    private String pattern;
+    private MatchMode matchMode;
+    private boolean caseSensitive;
+    private boolean matchFormatted;
+    private boolean enabled;
+    private String note;
+
+    public FilterRule() {
+        this.id = UUID.randomUUID().toString();
+=== cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java ===
+package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com
+=== cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java ===
+package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.matching.FormattingUtils;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.junit.jupiter.api.
+=== cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java ===
+package com.cleaninventory;
+
+import com.cleaninventory.config.ConfigManager;
+import com.cleaninventory.config.ProfileManager;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+import org.junit.jupiter.api.Test;
+import org.junit.jup
+
+
+```
+
+```python
+import zipfile
+
+with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+    for name in zf.namelist():
+        data = zf.read(name).decode("utf-8", errors="ignore")
+        for term in ["STANDALONE_UC_REGEX", "*Compressed*", "Ultra Compressed", "MatchMode", "ITEM_CATEGORY"]:
+            if term in data:
+                print(f"{name}: contains {term}")
+
+
+```
+
+```text
+cleaninventory/README.md: contains *Compressed*
+cleaninventory/README.md: contains Ultra Compressed
+cleaninventory/README.md: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/CleanInventoryMod.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java: contains STANDALONE_UC_REGEX
+cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java: contains *Compressed*
+cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java: contains Ultra Compressed
+cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/gui/CleanInventoryScreen.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java: contains *Compressed*
+cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java: contains Ultra Compressed
+cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java: contains *Compressed*
+cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java: contains ITEM_CATEGORY
+cleaninventory/src/main/java/com/cleaninventory/model/FilterRule.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/model/MatchMode.java: contains MatchMode
+cleaninventory/src/main/java/com/cleaninventory/model/MatchMode.java: contains ITEM_CATEGORY
+cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java: contains Ultra Compressed
+cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java: contains MatchMode
+cleaninventory/src/test/java/com/cleaninventory/ConfigAndProfileTest.java: contains ITEM_CATEGORY
+cleaninventory/src/test/java/com/cleaninventory/DropControllerTest.java: contains MatchMode
+cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java: contains Ultra Compressed
+cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java: contains MatchMode
+cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java: contains ITEM_CATEGORY
+cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java: contains STANDALONE_UC_REGEX
+cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java: contains *Compressed*
+cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java: contains Ultra Compressed
+cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java: contains MatchMode
+cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java: contains ITEM_CATEGORY
+
+
+```
+
+```python
+import os
+import re
+import json
+import shutil
+import zipfile
+
+print("javac:", shutil.which("javac"))
+print("gradle:", shutil.which("gradle"))
+
+# Load existing ZIP entries
+with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+    project_files = {name: zf.read(name).decode("utf-8") for name in zf.namelist()}
+
+print("Loaded", len(project_files), "files from existing ZIP.")
+
+
+```
+
+```text
+javac: None
+gradle: None
+Loaded 42 files from existing ZIP.
+
+
+```
+
+```python
+import re
+import json
+import zipfile
+
+# Load existing 42 files from previous ZIP
+with zipfile.ZipFile("cleaninventory-fabric-26.2.zip", "r") as zf:
+    files = {name: zf.read(name).decode("utf-8") for name in zf.namelist()}
+
+# 1. NEW: CompressionTier.java
+files["cleaninventory/src/main/java/com/cleaninventory/model/CompressionTier.java"] = """package com.cleaninventory.model;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+public enum CompressionTier {
+    NORMAL("Normal", 1L),
+    COMPRESSED("Compressed", 64L),
+    SUPER_COMPRESSED("Super Compressed", 4_096L),
+    ULTRA_COMPRESSED("Ultra Compressed", 262_144L),
+    MEGA_COMPRESSED("Mega Compressed", 16_777_216L),
+    HYPER_COMPRESSED("Hyper Compressed", 1_073_741_824L),
+    ATOMIC_COMPRESSED("Atomic Compressed", 4_398_046_511_104L);
+
+    private static final List<CompressionTier> COMPRESSED_TIERS_BY_SPECIFICITY = List.of(
+            ATOMIC_COMPRESSED,
+            HYPER_COMPRESSED,
+            MEGA_COMPRESSED,
+            ULTRA_COMPRESSED,
+            SUPER_COMPRESSED,
+            COMPRESSED
+    );
+
+    private final String displayName;
+    private final long normalBlockEquivalent;
+
+    CompressionTier(String displayName, long normalBlockEquivalent) {
+        this.displayName = displayName;
+        this.normalBlockEquivalent = normalBlockEquivalent;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public long getNormalBlockEquivalent() {
+        return normalBlockEquivalent;
+    }
+
+    /**
+     * Returns all 6 compressed tiers ordered from highest specificity to lowest so
+     * multi-word tiers (Atomic/Hyper/Mega/Ultra/Super Compressed) are always evaluated
+     * before plain Compressed.
+     */
+    public static List<CompressionTier> compressedTiersBySpecificity() {
+        return COMPRESSED_TIERS_BY_SPECIFICITY;
+    }
+
+    public static Optional<CompressionTier> fromPattern(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = raw.trim()
+                .replace('-', ' ')
+                .replace('_', ' ')
+                .replaceAll("\\\\s+", " ")
+                .toUpperCase(Locale.ROOT);
+        for (CompressionTier tier : values()) {
+            if (tier.name().replace('_', ' ').equals(normalized)
+                    || tier.displayName.toUpperCase(Locale.ROOT).equals(normalized)) {
+                return Optional.of(tier);
+            }
+        }
+        return Optional.empty();
+    }
+}
+"""
+
+# 2. NEW: CompressionTierMatcher.java
+files["cleaninventory/src/main/java/com/cleaninventory/matching/CompressionTierMatcher.java"] = """package com.cleaninventory.matching;
+
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Collision-free detector for the TechMines compressed-block hierarchy:
+ * Normal -> Compressed -> Super Compressed -> Ultra Compressed ->
+ * Mega Compressed -> Hyper Compressed -> Atomic Compressed.
+ *
+ * Detection rules:
+ * 1. Display name is evaluated first so flavor or upgrade lore on lower tiers cannot
+ *    override an item's explicit display-name tier.
+ * 2. Multi-word tiers (Atomic/Hyper/Mega/Ultra/Super Compressed) are always checked before
+ *    plain Compressed, and plain Compressed is only accepted at a clean start/label boundary
+ *    so modifiers such as "Super", "Double", "Uncompressed", or "Non-Compressed" never collide.
+ * 3. Lore lines are checked only when the display name specifies no compressed tier.
+ * 4. Items with no compressed tier in display name or lore resolve to NORMAL only if they
+ *    belong to ItemCategory.BLOCK; non-block items return Optional.empty().
+ */
+public final class CompressionTierMatcher {
+    private static final Pattern MULTI_WHITESPACE = Pattern.compile("\\\\s+");
+    private static final Pattern LEADING_DECORATION = Pattern.compile("^[^A-Za-z0-9]+");
+    private static final Pattern LEADING_BRACKET_TAG = Pattern.compile("^(?:\\\\[[^\\\\]]+]|\\\\([^)]+\\\\))\\\\s+");
+    private static final Pattern LORE_LABEL_SPLIT = Pattern.compile("^(.+?)(?:[:|»•=]|\\\\s+[-—–]\\\\s+)\\\\s*(.+)$");
+    private static final List<String> IGNORED_LORE_LABEL_KEYWORDS = List.of(
+            "next", "upgrade", "craft", "recipe", "target", "into", "requires", "need"
+    );
+
+    private CompressionTierMatcher() {}
+
+    public static Optional<CompressionTier> detectTier(ItemSnapshot item, boolean caseSensitive, boolean matchFormatted) {
+        if (item == null || item.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String rawName = matchFormatted ? item.formattedDisplayName() : item.unformattedDisplayName();
+        String normalizedName = normalizeLine(rawName, matchFormatted);
+        Optional<CompressionTier> nameTier = detectCompressedTierInDisplayName(normalizedName, caseSensitive);
+        if (nameTier.isPresent()) {
+            return nameTier;
+        }
+
+        List<String> loreLines = matchFormatted ? item.formattedLore() : item.unformattedLore();
+        for (String loreLine : loreLines) {
+            String normalizedLore = normalizeLine(loreLine, matchFormatted);
+            Optional<CompressionTier> loreTier = detectCompressedTierInLoreLine(normalizedLore, caseSensitive);
+            if (loreTier.isPresent()) {
+                return loreTier;
+            }
+        }
+
+        if (item.category() == ItemCategory.BLOCK) {
+            return Optional.of(CompressionTier.NORMAL);
+        }
+        return Optional.empty();
+    }
+
+    static Optional<CompressionTier> detectCompressedTierInDisplayName(String normalizedName, boolean caseSensitive) {
+        if (normalizedName.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String trimmedStart = stripLeadingDecoration(normalizedName);
+        Optional<CompressionTier> direct = matchTierPrefix(trimmedStart, caseSensitive);
+        if (direct.isPresent()) {
+            return direct;
+        }
+
+        Matcher bracketMatcher = LEADING_BRACKET_TAG.matcher(normalizedName);
+        if (bracketMatcher.find()) {
+            String afterTag = stripLeadingDecoration(normalizedName.substring(bracketMatcher.end()));
+            return matchTierPrefix(afterTag, caseSensitive);
+        }
+
+        return Optional.empty();
+    }
+
+    static Optional<CompressionTier> detectCompressedTierInLoreLine(String normalizedLine, boolean caseSensitive) {
+        if (normalizedLine.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String trimmedStart = stripLeadingDecoration(normalizedLine);
+        Optional<CompressionTier> direct = matchTierPrefix(trimmedStart, caseSensitive);
+        if (direct.isPresent()) {
+            return direct;
+        }
+
+        Matcher labelMatcher = LORE_LABEL_SPLIT.matcher(normalizedLine);
+        if (labelMatcher.matches()) {
+            String label = labelMatcher.group(1).trim().toLowerCase(Locale.ROOT);
+            for (String ignoredKeyword : IGNORED_LORE_LABEL_KEYWORDS) {
+                if (label.contains(ignoredKeyword)) {
+                    return Optional.empty();
+                }
+            }
+            String value = stripLeadingDecoration(labelMatcher.group(2).trim());
+            return matchTierPrefix(value, caseSensitive);
+        }
+
+        return Optional.empty();
+    }
+
+    private static Optional<CompressionTier> matchTierPrefix(String text, boolean caseSensitive) {
+        if (text.isEmpty()) {
+            return Optional.empty();
+        }
+        for (CompressionTier tier : CompressionTier.compressedTiersBySpecificity()) {
+            if (startsWithTierToken(text, tier.getDisplayName(), caseSensitive)) {
+                return Optional.of(tier);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean startsWithTierToken(String text, String tierPhrase, boolean caseSensitive) {
+        int phraseLen = tierPhrase.length();
+        if (text.length() < phraseLen) {
+            return false;
+        }
+
+        for (int i = 0; i < phraseLen; i++) {
+            char expected = tierPhrase.charAt(i);
+            char actual = text.charAt(i);
+            if (expected == ' ') {
+                if (actual != ' ' && actual != '-') {
+                    return false;
+                }
+            } else if (caseSensitive) {
+                if (actual != expected) {
+                    return false;
+                }
+            } else {
+                if (Character.toLowerCase(actual) != Character.toLowerCase(expected)) {
+                    return false;
+                }
+            }
+        }
+
+        if (text.length() == phraseLen) {
+            return true;
+        }
+        char nextChar = text.charAt(phraseLen);
+        return !Character.isLetterOrDigit(nextChar);
+    }
+
+    private static String normalizeLine(String raw, boolean matchFormatted) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        String cleaned = matchFormatted ? raw : FormattingUtils.stripFormatting(raw);
+        return MULTI_WHITESPACE.matcher(cleaned.trim()).replaceAll(" ");
+    }
+
+    private static String stripLeadingDecoration(String text) {
+        if (text.isEmpty()) {
+            return "";
+        }
+        return LEADING_DECORATION.matcher(text).replaceFirst("");
+    }
+}
+"""
+
+# 3. MODIFIED: MatchMode.java
+files["cleaninventory/src/main/java/com/cleaninventory/model/MatchMode.java"] = """package com.cleaninventory.model;
+
+public enum MatchMode {
+    EXACT_NAME("Exact Name"),
+    PARTIAL_NAME("Partial / Wildcard Name"),
+    ITEM_ID("Item ID"),
+    ITEM_CATEGORY("Item Category"),
+    COMPRESSION_TIER("Compression Tier"),
+    LORE("Lore / Description"),
+    REGEX("Regular Expression"),
+    CUSTOM_DATA("Custom Item Data");
+
+    private final String displayName;
+
+    MatchMode(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+}
+"""
+
+# 4. MODIFIED: ItemMatchingEngine.java
+files["cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java"] = """package com.cleaninventory.matching;
+
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+public final class ItemMatchingEngine {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ItemMatchingEngine.class);
+    private final Map<String, Pattern> regexCache = new ConcurrentHashMap<>();
+
+    public boolean matches(ItemSnapshot item, FilterRule rule) {
+        if (item == null || item.isEmpty() || rule == null || !rule.isEnabled()) {
+            return false;
+        }
+        String rawPattern = rule.getPattern();
+        if (rawPattern == null || rawPattern.isBlank()) {
+            return false;
+        }
+
+        return switch (rule.getMatchMode()) {
+            case EXACT_NAME -> matchExactName(item, rule);
+            case PARTIAL_NAME -> matchPartialOrWildcardName(item, rule);
+            case ITEM_ID -> matchItemId(item, rule);
+            case ITEM_CATEGORY -> matchItemCategory(item, rule);
+            case COMPRESSION_TIER -> matchCompressionTier(item, rule);
+            case LORE -> matchLore(item, rule);
+            case REGEX -> matchRegex(item, rule);
+            case CUSTOM_DATA -> matchCustomData(item, rule);
+        };
+    }
+
+    public static String validateRegex(String pattern) {
+        if (pattern == null || pattern.isBlank()) {
+            return "Pattern cannot be empty.";
+        }
+        try {
+            Pattern.compile(pattern);
+            return null;
+        } catch (PatternSyntaxException e) {
+            return "Invalid regex: " + e.getDescription();
+        }
+    }
+
+    private boolean matchExactName(ItemSnapshot item, FilterRule rule) {
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        String expected = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        return rule.isCaseSensitive()
+                ? candidate.equals(expected)
+                : candidate.equalsIgnoreCase(expected);
+    }
+
+    private boolean matchPartialOrWildcardName(ItemSnapshot item, FilterRule rule) {
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        String pattern = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        return matchesPartialOrGlob(candidate, pattern, rule.isCaseSensitive());
+    }
+
+    private boolean matchItemId(ItemSnapshot item, FilterRule rule) {
+        String candidate = item.itemId();
+        String pattern = rule.getPattern().trim();
+
+        if (!pattern.contains(":") && !pattern.startsWith("*")) {
+            if (matchesGlobExact(candidate, "minecraft:" + pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return matchesGlobExact(candidate, pattern, rule.isCaseSensitive());
+    }
+
+    private boolean matchItemCategory(ItemSnapshot item, FilterRule rule) {
+        String[] tokens = rule.getPattern().split("[,|]");
+        for (String token : tokens) {
+            Optional<ItemCategory> parsed = ItemCategory.fromPattern(token);
+            if (parsed.isPresent() && parsed.get() == item.category()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchCompressionTier(ItemSnapshot item, FilterRule rule) {
+        Optional<CompressionTier> detected = CompressionTierMatcher.detectTier(
+                item,
+                rule.isCaseSensitive(),
+                rule.isMatchFormatted()
+        );
+        if (detected.isEmpty()) {
+            return false;
+        }
+        String[] tokens = rule.getPattern().split("[,|]");
+        for (String token : tokens) {
+            Optional<CompressionTier> target = CompressionTier.fromPattern(token);
+            if (target.isPresent() && target.get() == detected.get()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchLore(ItemSnapshot item, FilterRule rule) {
+        List<String> lines = rule.isMatchFormatted() ? item.formattedLore() : item.unformattedLore();
+        if (lines.isEmpty()) {
+            return false;
+        }
+        String pattern = rule.isMatchFormatted()
+                ? rule.getPattern()
+                : FormattingUtils.stripFormatting(rule.getPattern());
+
+        for (String line : lines) {
+            String normalizedLine = rule.isMatchFormatted() ? line : FormattingUtils.stripFormatting(line);
+            if (matchesPartialOrGlob(normalizedLine, pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchRegex(ItemSnapshot item, FilterRule rule) {
+        Pattern compiled = compilePattern(rule.getPattern(), rule.isCaseSensitive());
+        if (compiled == null) {
+            return false;
+        }
+        String candidate = rule.isMatchFormatted()
+                ? item.formattedDisplayName()
+                : FormattingUtils.stripFormatting(item.unformattedDisplayName());
+        if (compiled.matcher(candidate).find()) {
+            return true;
+        }
+        List<String> loreLines = rule.isMatchFormatted() ? item.formattedLore() : item.unformattedLore();
+        for (String line : loreLines) {
+            String normalizedLine = rule.isMatchFormatted() ? line : FormattingUtils.stripFormatting(line);
+            if (compiled.matcher(normalizedLine).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchCustomData(ItemSnapshot item, FilterRule rule) {
+        String pattern = rule.getPattern().trim();
+        if (item.customDataEntries().isEmpty() && item.rawCustomDataSnbt().isEmpty()) {
+            return false;
+        }
+
+        int eqIdx = pattern.indexOf('=');
+        if (eqIdx > 0) {
+            String keyPattern = pattern.substring(0, eqIdx).trim();
+            String valPattern = pattern.substring(eqIdx + 1).trim();
+            for (Map.Entry<String, String> entry : item.customDataEntries().entrySet()) {
+                boolean keyMatches = matchesGlobExact(entry.getKey(), keyPattern, rule.isCaseSensitive());
+                boolean valMatches = matchesPartialOrGlob(entry.getValue(), valPattern, rule.isCaseSensitive());
+                if (keyMatches && valMatches) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        for (String key : item.customDataEntries().keySet()) {
+            if (matchesPartialOrGlob(key, pattern, rule.isCaseSensitive())) {
+                return true;
+            }
+        }
+        return matchesPartialOrGlob(item.rawCustomDataSnbt(), pattern, rule.isCaseSensitive());
+    }
+
+    /**
+     * When the pattern contains '*' or '?', evaluates as an anchored glob over the full text
+     * (e.g., "*Compressed*" matches anywhere, "Compressed*" matches a prefix).
+     * Without wildcards, evaluates as a substring contains check.
+     */
+    private boolean matchesPartialOrGlob(String text, String pattern, boolean caseSensitive) {
+        if (pattern.contains("*") || pattern.contains("?")) {
+            return matchesGlobExact(text, pattern, caseSensitive);
+        }
+        if (caseSensitive) {
+            return text.contains(pattern);
+        }
+        return text.toLowerCase(Locale.ROOT).contains(pattern.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean matchesGlobExact(String text, String globPattern, boolean caseSensitive) {
+        if (!globPattern.contains("*") && !globPattern.contains("?")) {
+            return caseSensitive ? text.equals(globPattern) : text.equalsIgnoreCase(globPattern);
+        }
+        String regex = globToRegex(globPattern);
+        Pattern compiled = compilePattern(regex, caseSensitive);
+        return compiled != null && compiled.matcher(text).matches();
+    }
+
+    private static String globToRegex(String glob) {
+        StringBuilder sb = new StringBuilder("^");
+        for (int i = 0; i < glob.length(); i++) {
+            char c = glob.charAt(i);
+            switch (c) {
+                case '*' -> sb.append(".*");
+                case '?' -> sb.append('.');
+                case '.', '\\\\', '+', '(', ')', '[', ']', '{', '}', '^', '$', '|' -> sb.append('\\\\').append(c);
+                default -> sb.append(c);
+            }
+        }
+        sb.append('$');
+        return sb.toString();
+    }
+
+    private Pattern compilePattern(String regex, boolean caseSensitive) {
+        int flags = caseSensitive ? Pattern.DOTALL : (Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.DOTALL);
+        String cacheKey = flags + ":" + regex;
+        return regexCache.computeIfAbsent(cacheKey, ignored -> {
+            try {
+                return Pattern.compile(regex, flags);
+            } catch (PatternSyntaxException e) {
+                LOGGER.warn("Ignoring invalid regex pattern '{}': {}", regex, e.getMessage());
+                return null;
+            }
+        });
+    }
+}
+"""
+
+# 5. MODIFIED: StarterProfileFactory.java
+files["cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.List;
+
+public final class StarterProfileFactory {
+    private StarterProfileFactory() {}
+
+    public static ModConfig createDefaultConfig() {
+        ModConfig config = new ModConfig();
+        config.setSchemaVersion(ModConfig.CURRENT_SCHEMA_VERSION);
+        config.setAutoDropEnabled(false);
+        config.setPreviewMode(false);
+
+        FilterProfile miningStarter = createMiningStarterProfile();
+        config.setProfiles(List.of(miningStarter));
+        config.setActiveProfileName(miningStarter.getName());
+        return config;
+    }
+
+    /**
+     * Provides the default Mining Starter profile configured for the TechMines
+     * compressed-block hierarchy:
+     * - WHITELIST (enabled by default, always overrides blacklist):
+     *   Ultra Compressed, Mega Compressed, Hyper Compressed, Atomic Compressed,
+     *   plus all TOOL, ARMOR, WEAPON, and EQUIPMENT items.
+     * - BLACKLIST (disabled templates by default so no destructive rule activates
+     *   automatically; uses precise per-tier rules instead of a broad *Compressed* wildcard):
+     *   Normal, Compressed, Super Compressed, optional broad BLOCK category,
+     *   and common vanilla mining blocks.
+     */
+    public static FilterProfile createMiningStarterProfile() {
+        FilterProfile profile = new FilterProfile("Mining Starter");
+        profile.setDropMode(DropMode.ENTIRE_STACK);
+        profile.setDropDelayTicks(4);
+        profile.setProtectHotbar(true);
+        profile.setProtectSelectedSlot(true);
+
+        // WHITELIST (Active by default - always overrides blacklist)
+        profile.getWhitelist().add(FilterRule.create(
+                CompressionTier.ULTRA_COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                true,
+                "Protect Ultra Compressed blocks (262,144x equivalent)"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                CompressionTier.MEGA_COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                true,
+                "Protect Mega Compressed blocks (16,777,216x equivalent)"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                CompressionTier.HYPER_COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                true,
+                "Protect Hyper Compressed blocks (1,073,741,824x equivalent)"
+        ));
+        profile.getWhitelist().add(FilterRule.create(
+                CompressionTier.ATOMIC_COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                true,
+                "Protect Atomic Compressed blocks (4,398,046,511,104x equivalent)"
+        ));
+        profile.getWhitelist().add(FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "Protect all pickaxes, axes, shovels, hoes, and tools"));
+        profile.getWhitelist().add(FilterRule.create("ARMOR", MatchMode.ITEM_CATEGORY, true, "Protect all helmets, chestplates, leggings, boots, and elytra"));
+        profile.getWhitelist().add(FilterRule.create("WEAPON", MatchMode.ITEM_CATEGORY, true, "Protect all swords, maces, and weapons"));
+        profile.getWhitelist().add(FilterRule.create("EQUIPMENT", MatchMode.ITEM_CATEGORY, true, "Protect shields, bows, crossbows, tridents, shears, rods, totems"));
+
+        // BLACKLIST TEMPLATES (Disabled by default - precise TechMines tiers, no broad *Compressed* wildcard)
+        profile.getBlacklist().add(FilterRule.create(
+                CompressionTier.NORMAL.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                false,
+                "Template: Drop Normal uncompressed blocks (1x equivalent)"
+        ));
+        profile.getBlacklist().add(FilterRule.create(
+                CompressionTier.COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                false,
+                "Template: Drop Compressed blocks only (64x; never matches higher tiers)"
+        ));
+        profile.getBlacklist().add(FilterRule.create(
+                CompressionTier.SUPER_COMPRESSED.getDisplayName(),
+                MatchMode.COMPRESSION_TIER,
+                false,
+                "Template: Drop Super Compressed blocks only (4,096x; never matches higher tiers)"
+        ));
+        profile.getBlacklist().add(FilterRule.create(
+                "BLOCK",
+                MatchMode.ITEM_CATEGORY,
+                false,
+                "Template: Drop all blocks (Ultra/Mega/Hyper/Atomic and gear whitelist always take priority)"
+        ));
+        profile.getBlacklist().add(FilterRule.create("minecraft:cobblestone", MatchMode.ITEM_ID, false, "Template: Ordinary cobblestone"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:cobbled_deepslate", MatchMode.ITEM_ID, false, "Template: Ordinary cobbled deepslate"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:dirt", MatchMode.ITEM_ID, false, "Template: Ordinary dirt"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:gravel", MatchMode.ITEM_ID, false, "Template: Ordinary gravel"));
+        profile.getBlacklist().add(FilterRule.create("minecraft:netherrack", MatchMode.ITEM_ID, false, "Template: Ordinary netherrack"));
+
+        return profile;
+    }
+}
+"""
+
+# 6. MODIFIED: ConfigValidator.java
+files["cleaninventory/src/main/java/com/cleaninventory/config/ConfigValidator.java"] = """package com.cleaninventory.config;
+
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.DropMode;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.ModConfig;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+public final class ConfigValidator {
+    public record ValidationReport(boolean valid, List<String> warnings) {}
+
+    public ValidationReport validateAndSanitize(ModConfig config) {
+        List<String> warnings = new ArrayList<>();
+        if (config == null) {
+            return new ValidationReport(false, List.of("Configuration object was null."));
+        }
+
+        if (config.getProfiles().isEmpty()) {
+            warnings.add("No profiles found; added default Mining Starter profile.");
+            config.getProfiles().add(StarterProfileFactory.createMiningStarterProfile());
+        }
+
+        Set<String> seenNames = new HashSet<>();
+        for (FilterProfile profile : config.getProfiles()) {
+            if (profile.getName() == null || profile.getName().isBlank()) {
+                profile.setName("Profile");
+                warnings.add("Found profile with blank name; renamed.");
+            }
+            String baseName = profile.getName();
+            int suffix = 2;
+            while (!seenNames.add(profile.getName().toLowerCase())) {
+                profile.setName(baseName + " (" + suffix++ + ")");
+                warnings.add("Deduplicated profile name to: " + profile.getName());
+            }
+
+            if (profile.getDropMode() == null) {
+                profile.setDropMode(DropMode.ENTIRE_STACK);
+            }
+
+            int originalDelay = profile.getDropDelayTicks();
+            int clampedDelay = FilterProfile.clampDropDelayTicks(originalDelay);
+            if (originalDelay != clampedDelay) {
+                profile.setDropDelayTicks(clampedDelay);
+                warnings.add("Clamped dropDelayTicks in profile '" + profile.getName()
+                        + "' from " + originalDelay + " to " + clampedDelay);
+            }
+
+            sanitizeRuleList(profile.getWhitelist(), "whitelist", profile.getName(), warnings);
+            sanitizeRuleList(profile.getBlacklist(), "blacklist", profile.getName(), warnings);
+        }
+
+        if (config.findProfile(config.getActiveProfileName()).isEmpty()) {
+            String fallback = config.getProfiles().get(0).getName();
+            warnings.add("Active profile '" + config.getActiveProfileName() + "' not found; switched to '" + fallback + "'.");
+            config.setActiveProfileName(fallback);
+        }
+
+        return new ValidationReport(true, warnings);
+    }
+
+    private void sanitizeRuleList(List<FilterRule> rules, String listName, String profileName, List<String> warnings) {
+        rules.removeIf(r -> r == null);
+        for (FilterRule rule : rules) {
+            if (rule.getId() == null || rule.getId().isBlank()) {
+                rule.setId(UUID.randomUUID().toString());
+            }
+            if (rule.getMatchMode() == null) {
+                rule.setMatchMode(MatchMode.PARTIAL_NAME);
+                warnings.add("Fixed null MatchMode in " + profileName + " " + listName + ".");
+            }
+            if (rule.getMatchMode() == MatchMode.REGEX && rule.isEnabled()) {
+                String regexError = ItemMatchingEngine.validateRegex(rule.getPattern());
+                if (regexError != null) {
+                    rule.setEnabled(false);
+                    warnings.add("Disabled invalid regex rule '" + rule.getPattern() + "' in " + profileName + ": " + regexError);
+                }
+            }
+            if (rule.getMatchMode() == MatchMode.ITEM_CATEGORY && rule.isEnabled()) {
+                boolean hasValidCategory = false;
+                for (String token : rule.getPattern().split("[,|]")) {
+                    if (ItemCategory.fromPattern(token).isPresent()) {
+                        hasValidCategory = true;
+                        break;
+                    }
+                }
+                if (!hasValidCategory) {
+                    rule.setEnabled(false);
+                    warnings.add("Disabled invalid ITEM_CATEGORY rule '" + rule.getPattern() + "' in " + profileName + ".");
+                }
+            }
+            if (rule.getMatchMode() == MatchMode.COMPRESSION_TIER && rule.isEnabled()) {
+                boolean hasValidTier = false;
+                for (String token : rule.getPattern().split("[,|]")) {
+                    if (CompressionTier.fromPattern(token).isPresent()) {
+                        hasValidTier = true;
+                        break;
+                    }
+                }
+                if (!hasValidTier) {
+                    rule.setEnabled(false);
+                    warnings.add("Disabled invalid COMPRESSION_TIER rule '" + rule.getPattern() + "' in " + profileName + ".");
+                }
+            }
+        }
+    }
+}
+"""
+
+# 7. MODIFIED: ConfigManager.java (minimal: add legacy alias mapping for TIER / COMPRESSION)
+cm = files["cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java"]
+old_case = '                    case "CATEGORY" -> MatchMode.ITEM_CATEGORY.name();'
+new_case = (
+    '                    case "CATEGORY" -> MatchMode.ITEM_CATEGORY.name();\n'
+    '                    case "TIER", "COMPRESSION" -> MatchMode.COMPRESSION_TIER.name();'
+)
+assert old_case in cm
+files["cleaninventory/src/main/java/com/cleaninventory/config/ConfigManager.java"] = cm.replace(old_case, new_case, 1)
+
+# 8. MODIFIED: RuleEditScreen.java (minimal: exhaustive switch + validation for COMPRESSION_TIER, no GUI redesign)
+files["cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java"] = """package com.cleaninventory.gui;
+
+import com.cleaninventory.CleanInventoryMod;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.MatchMode;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class RuleEditScreen extends Screen {
+    private final Screen parent;
+    private final CleanInventoryMod mod;
+    private final boolean isWhitelist;
+    private final FilterRule existingRule;
+
+    private EditBox patternBox;
+    private EditBox noteBox;
+    private String patternValue;
+    private String noteValue;
+    private MatchMode matchMode;
+    private boolean caseSensitive;
+    private boolean matchFormatted;
+    private boolean enabled;
+    private String errorText = "";
+
+    public RuleEditScreen(Screen parent, CleanInventoryMod mod, boolean isWhitelist, FilterRule existingRule) {
+        super(Component.translatable(existingRule == null ? "screen.cleaninventory.add_rule" : "screen.cleaninventory.edit_rule"));
+        this.parent = parent;
+        this.mod = mod;
+        this.isWhitelist = isWhitelist;
+        this.existingRule = existingRule;
+
+        if (existingRule != null) {
+            this.patternValue = existingRule.getPattern();
+            this.noteValue = existingRule.getNote();
+            this.matchMode = existingRule.getMatchMode();
+            this.caseSensitive = existingRule.isCaseSensitive();
+            this.matchFormatted = existingRule.isMatchFormatted();
+            this.enabled = existingRule.isEnabled();
+        } else {
+            this.patternValue = "";
+            this.noteValue = "";
+            this.matchMode = MatchMode.PARTIAL_NAME;
+            this.caseSensitive = false;
+            this.matchFormatted = false;
+            this.enabled = true;
+        }
+    }
+
+    @Override
+    protected void init() {
+        int centerX = this.width / 2;
+        int y = 46;
+
+        patternBox = new EditBox(this.font, centerX - 150, y, 300, 20, Component.literal("Pattern"));
+        patternBox.setMaxLength(256);
+        patternBox.setValue(patternValue);
+        patternBox.setResponder(val -> {
+            patternValue = val;
+            errorText = "";
+        });
+        addRenderableWidget(patternBox);
+
+        y += 32;
+        addRenderableWidget(CycleButton.<MatchMode>builder(m -> Component.literal(m.getDisplayName()), () -> matchMode)
+                .withValues(MatchMode.values())
+                .create(centerX - 150, y, 300, 20, Component.literal("Match Mode"), (btn, val) -> {
+                    matchMode = val;
+                    errorText = "";
+                    rebuildWidgets();
+                }));
+
+        y += 28;
+        boolean supportsCase = matchMode != MatchMode.ITEM_CATEGORY;
+        boolean supportsFormatting = matchMode != MatchMode.ITEM_CATEGORY
+                && matchMode != MatchMode.ITEM_ID
+                && matchMode != MatchMode.CUSTOM_DATA;
+
+        Button caseBtn = Button.builder(
+                Component.literal("Case Sensitive: " + (caseSensitive ? "YES" : "NO")),
+                btn -> {
+                    caseSensitive = !caseSensitive;
+                    btn.setMessage(Component.literal("Case Sensitive: " + (caseSensitive ? "YES" : "NO")));
+                }
+        ).bounds(centerX - 150, y, 146, 20).build();
+        caseBtn.active = supportsCase;
+        addRenderableWidget(caseBtn);
+
+        Button fmtBtn = Button.builder(
+                Component.literal("Match Formatting (§): " + (matchFormatted ? "YES" : "NO")),
+                btn -> {
+                    matchFormatted = !matchFormatted;
+                    btn.setMessage(Component.literal("Match Formatting (§): " + (matchFormatted ? "YES" : "NO")));
+                }
+        ).bounds(centerX + 4, y, 146, 20).build();
+        fmtBtn.active = supportsFormatting;
+        addRenderableWidget(fmtBtn);
+
+        y += 28;
+        addRenderableWidget(Button.builder(
+                Component.literal("Rule Enabled: " + (enabled ? "YES" : "NO")),
+                btn -> {
+                    enabled = !enabled;
+                    btn.setMessage(Component.literal("Rule Enabled: " + (enabled ? "YES" : "NO")));
+                }
+        ).bounds(centerX - 150, y, 300, 20).build());
+
+        y += 36;
+        noteBox = new EditBox(this.font, centerX - 150, y, 300, 20, Component.literal("Optional note"));
+        noteBox.setMaxLength(160);
+        noteBox.setValue(noteValue);
+        noteBox.setResponder(val -> noteValue = val);
+        addRenderableWidget(noteBox);
+
+        y += 34;
+        addRenderableWidget(Button.builder(Component.literal("Save Rule"), btn -> saveAndClose())
+                .bounds(centerX - 150, y, 146, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+                .bounds(centerX + 4, y, 146, 20).build());
+    }
+
+    private void saveAndClose() {
+        String pattern = patternValue.trim();
+        if (pattern.isEmpty()) {
+            errorText = "Pattern cannot be empty.";
+            return;
+        }
+        if (matchMode == MatchMode.REGEX) {
+            String validationError = ItemMatchingEngine.validateRegex(pattern);
+            if (validationError != null) {
+                errorText = validationError;
+                return;
+            }
+        }
+        if (matchMode == MatchMode.ITEM_CATEGORY) {
+            boolean validCategory = false;
+            for (String token : pattern.split("[,|]")) {
+                if (ItemCategory.fromPattern(token).isPresent()) {
+                    validCategory = true;
+                    break;
+                }
+            }
+            if (!validCategory) {
+                errorText = "Use BLOCK, TOOL, ARMOR, WEAPON, EQUIPMENT, or OTHER.";
+                return;
+            }
+        }
+        if (matchMode == MatchMode.COMPRESSION_TIER) {
+            boolean validTier = false;
+            for (String token : pattern.split("[,|]")) {
+                if (CompressionTier.fromPattern(token).isPresent()) {
+                    validTier = true;
+                    break;
+                }
+            }
+            if (!validTier) {
+                errorText = "Use Normal, Compressed, Super/Ultra/Mega/Hyper/Atomic Compressed.";
+                return;
+            }
+        }
+
+        FilterProfile profile = mod.getConfigManager().getConfig().getActiveProfile();
+        if (existingRule != null) {
+            existingRule.setPattern(pattern);
+            existingRule.setMatchMode(matchMode);
+            existingRule.setCaseSensitive(caseSensitive);
+            existingRule.setMatchFormatted(matchFormatted);
+            existingRule.setEnabled(enabled);
+            existingRule.setNote(noteValue.trim());
+        } else {
+            FilterRule created = new FilterRule(null, pattern, matchMode, caseSensitive, matchFormatted, enabled, noteValue.trim());
+            if (isWhitelist) {
+                mod.getFilterService().getWhitelistManager().addRule(profile, created);
+            } else {
+                mod.getFilterService().getBlacklistManager().addRule(profile, created);
+            }
+        }
+        mod.getConfigManager().save();
+        onClose();
+    }
+
+    private String getModeHint() {
+        return switch (matchMode) {
+            case EXACT_NAME -> "Exact full display name (e.g., Ultra Compressed Cobblestone)";
+            case PARTIAL_NAME -> "Substring match, or anchored glob when using * / ? (e.g., *Stone*)";
+            case ITEM_ID -> "Item ID or wildcard (e.g., minecraft:cobblestone or minecraft:*_pickaxe)";
+            case ITEM_CATEGORY -> "Categories (comma-separated): BLOCK, TOOL, ARMOR, WEAPON, EQUIPMENT, OTHER";
+            case COMPRESSION_TIER -> "Tiers: Normal, Compressed, Super/Ultra/Mega/Hyper/Atomic Compressed";
+            case LORE -> "Substring or * / ? glob tested against every lore line";
+            case REGEX -> "Java regex tested against display name and every lore line";
+            case CUSTOM_DATA -> "Custom NBT key=value or snippet (e.g., mining_tier=compressed_*)";
+        };
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int centerX = this.width / 2;
+        String listLabel = isWhitelist ? "Whitelist Rule (Protected)" : "Blacklist Rule (Drop Eligible)";
+        graphics.centeredText(this.font, this.title.getString() + " - " + listLabel, centerX, 14, 0xFFFFFFFF);
+        graphics.text(this.font, getModeHint(), centerX - 150, 34, 0xFFBBBBBB, false);
+        graphics.text(this.font, "Note (Optional):", centerX - 150, 158, 0xFFDDDDDD, false);
+        if (!errorText.isEmpty()) {
+            graphics.centeredText(this.font, errorText, centerX, 234, 0xFFFF5555);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(parent);
+    }
+}
+"""
+
+# 9. NEW: TechMinesCompressionTierTest.java (covers all 12 required automated tests explicitly)
+files["cleaninventory/src/test/java/com/cleaninventory/TechMinesCompressionTierTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.matching.CompressionTierMatcher;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.MatchResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TechMinesCompressionTierTest {
+    private ItemMatchingEngine engine;
+    private InventoryFilterService filterService;
+
+    @BeforeEach
+    void setUp() {
+        engine = new ItemMatchingEngine();
+        filterService = new InventoryFilterService(new WhitelistManager(engine), new BlacklistManager(engine));
+    }
+
+    private static FilterProfile starterWithBlacklistTiersEnabled(String... tierOrCategoryPatterns) {
+        FilterProfile profile = StarterProfileFactory.createMiningStarterProfile();
+        for (FilterRule rule : profile.getBlacklist()) {
+            for (String target : tierOrCategoryPatterns) {
+                if (rule.getPattern().equalsIgnoreCase(target)) {
+                    rule.setEnabled(true);
+                }
+            }
+        }
+        return profile;
+    }
+
+    private static ItemSnapshot blockItem(String itemId, String unformattedName, String formattedName, List<String> lore) {
+        return new ItemSnapshot(
+                10, itemId, ItemCategory.BLOCK,
+                unformattedName, formattedName,
+                lore, lore,
+                Map.of(), "", "fp-" + unformattedName, 64
+        );
+    }
+
+    @Test
+    void test01_normalBlocksAreEligibleForDroppingWhenNormalBlacklistRuleIsEnabled() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal");
+        ItemSnapshot normalCobble = blockItem("minecraft:cobblestone", "Cobblestone", "Cobblestone", List.of());
+        ItemSnapshot normalStone = blockItem("minecraft:stone", "Stone", "Stone", List.of());
+
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(normalCobble, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(normalStone, profile).decision());
+
+        // Compressed blocks must NOT be dropped when only Normal is enabled
+        ItemSnapshot compressedCobble = blockItem("minecraft:cobblestone", "Compressed Cobblestone", "Compressed Cobblestone", List.of());
+        assertEquals(MatchResult.Decision.NO_MATCH, filterService.evaluate(compressedCobble, profile).decision());
+    }
+
+    @Test
+    void test02_compressedBlocksAreEligibleForDroppingWithoutCollidingWithHigherTiers() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Compressed");
+
+        ItemSnapshot compressedCobble = blockItem("minecraft:cobblestone", "Compressed Cobblestone", "§7Compressed Cobblestone", List.of());
+        ItemSnapshot compressedStone = blockItem("minecraft:stone", "Compressed Stone", "§7Compressed Stone", List.of());
+        // Non-block vanilla item ID used by a server plugin for a custom compressed block
+        ItemSnapshot customIdCompressed = new ItemSnapshot(
+                12, "minecraft:nether_star", ItemCategory.OTHER,
+                "Compressed Cobblestone", "§7Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "fp-custom", 32
+        );
+
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(compressedCobble, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(compressedStone, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(customIdCompressed, profile).decision());
+
+        // Super Compressed must NOT match the Compressed rule
+        ItemSnapshot superCompressed = blockItem("minecraft:cobblestone", "Super Compressed Cobblestone", "§eSuper Compressed Cobblestone", List.of());
+        assertEquals(MatchResult.Decision.NO_MATCH, filterService.evaluate(superCompressed, profile).decision());
+    }
+
+    @Test
+    void test03_superCompressedBlocksAreEligibleForDroppingWithoutMatchingCompressed() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Super Compressed");
+
+        ItemSnapshot superCobble = blockItem("minecraft:cobblestone", "Super Compressed Cobblestone", "§eSuper Compressed Cobblestone", List.of());
+        ItemSnapshot superStone = blockItem("minecraft:deepslate", "Super Compressed Stone", "§eSuper Compressed Stone", List.of());
+        ItemSnapshot lowerCompressed = blockItem("minecraft:cobblestone", "Compressed Cobblestone", "§7Compressed Cobblestone", List.of());
+
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(superCobble, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(superStone, profile).decision());
+        assertEquals(MatchResult.Decision.NO_MATCH, filterService.evaluate(lowerCompressed, profile).decision());
+    }
+
+    @Test
+    void test04_ultraCompressedBlocksAreProtected() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal", "Compressed", "Super Compressed", "BLOCK");
+        ItemSnapshot ultraCobble = blockItem("minecraft:cobblestone", "Ultra Compressed Cobblestone", "§6§lUltra Compressed Cobblestone", List.of());
+        ItemSnapshot ultraStone = blockItem("minecraft:crying_obsidian", "Ultra Compressed Stone", "§6Ultra Compressed Stone", List.of());
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(ultraCobble, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(ultraStone, profile).decision());
+    }
+
+    @Test
+    void test05_megaCompressedBlocksAreProtected() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal", "Compressed", "Super Compressed", "BLOCK");
+        ItemSnapshot megaCobble = blockItem("minecraft:cobblestone", "Mega Compressed Cobblestone", "§d§lMega Compressed Cobblestone", List.of());
+        ItemSnapshot megaStone = new ItemSnapshot(
+                11, "minecraft:amethyst_shard", ItemCategory.OTHER,
+                "Mega Compressed Stone", "§dMega Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp-mega", 4
+        );
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(megaCobble, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(megaStone, profile).decision());
+    }
+
+    @Test
+    void test06_hyperCompressedBlocksAreProtected() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal", "Compressed", "Super Compressed", "BLOCK");
+        ItemSnapshot hyperCobble = blockItem("minecraft:cobblestone", "Hyper Compressed Cobblestone", "§c§lHyper Compressed Cobblestone", List.of());
+        ItemSnapshot hyperStone = blockItem("minecraft:blackstone", "Hyper Compressed Stone", "§cHyper Compressed Stone", List.of());
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(hyperCobble, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(hyperStone, profile).decision());
+    }
+
+    @Test
+    void test07_atomicCompressedBlocksAreProtected() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal", "Compressed", "Super Compressed", "BLOCK");
+        ItemSnapshot atomicCobble = blockItem("minecraft:cobblestone", "Atomic Compressed Cobblestone", "§4§lAtomic Compressed Cobblestone", List.of());
+        ItemSnapshot atomicStone = new ItemSnapshot(
+                12, "minecraft:echo_shard", ItemCategory.OTHER,
+                "Atomic Compressed Stone", "§4Atomic Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp-atomic", 1
+        );
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(atomicCobble, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(atomicStone, profile).decision());
+    }
+
+    @Test
+    void test08_whitelistProtectionOverridesEnabledBroadBlockBlacklist() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("BLOCK");
+
+        // All 4 high tiers stay protected even under broad BLOCK blacklist
+        for (String protectedName : List.of(
+                "Ultra Compressed Cobblestone",
+                "Mega Compressed Cobblestone",
+                "Hyper Compressed Cobblestone",
+                "Atomic Compressed Cobblestone"
+        )) {
+            ItemSnapshot item = blockItem("minecraft:cobblestone", protectedName, "§6" + protectedName, List.of());
+            MatchResult result = filterService.evaluate(item, profile);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(), "Should protect: " + protectedName);
+            assertFalse(result.shouldDrop());
+        }
+
+        // Normal, Compressed, and Super Compressed blocks are dropped under enabled BLOCK blacklist
+        for (String droppableName : List.of(
+                "Cobblestone",
+                "Compressed Cobblestone",
+                "Super Compressed Cobblestone"
+        )) {
+            ItemSnapshot item = blockItem("minecraft:cobblestone", droppableName, droppableName, List.of());
+            MatchResult result = filterService.evaluate(item, profile);
+            assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, result.decision(), "Should drop: " + droppableName);
+            assertTrue(result.shouldDrop());
+        }
+    }
+
+    @Test
+    void test09_gearRemainsProtectedEvenIfBroadBlockOrNameBlacklistIsEnabled() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Normal", "Compressed", "Super Compressed", "BLOCK");
+        profile.getBlacklist().add(FilterRule.create("*", MatchMode.PARTIAL_NAME, true, "Broad name-based catch-all"));
+
+        List<ItemSnapshot> gearItems = List.of(
+                new ItemSnapshot(10, "minecraft:netherite_pickaxe", ItemCategory.TOOL, "Compressed Pickaxe", "§bCompressed Pickaxe", List.of(), List.of(), Map.of(), "", "g1", 1),
+                new ItemSnapshot(11, "minecraft:diamond_axe", ItemCategory.TOOL, "Super Compressed Axe", "§eSuper Compressed Axe", List.of(), List.of(), Map.of(), "", "g2", 1),
+                new ItemSnapshot(12, "minecraft:diamond_shovel", ItemCategory.TOOL, "Mining Shovel", "§7Mining Shovel", List.of(), List.of(), Map.of(), "", "g3", 1),
+                new ItemSnapshot(13, "minecraft:iron_hoe", ItemCategory.TOOL, "Farm Hoe", "§7Farm Hoe", List.of(), List.of(), Map.of(), "", "g4", 1),
+                new ItemSnapshot(14, "minecraft:netherite_sword", ItemCategory.WEAPON, "Compressed Blade", "§cCompressed Blade", List.of(), List.of(), Map.of(), "", "g5", 1),
+                new ItemSnapshot(15, "minecraft:netherite_helmet", ItemCategory.ARMOR, "Miner Helmet", "§aMiner Helmet", List.of(), List.of(), Map.of(), "", "g6", 1),
+                new ItemSnapshot(16, "minecraft:elytra", ItemCategory.ARMOR, "Wings", "§dWings", List.of(), List.of(), Map.of(), "", "g7", 1),
+                new ItemSnapshot(17, "minecraft:shield", ItemCategory.EQUIPMENT, "Guard Shield", "§fGuard Shield", List.of(), List.of(), Map.of(), "", "g8", 1)
+        );
+
+        for (ItemSnapshot gear : gearItems) {
+            MatchResult result = filterService.evaluate(gear, profile);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(), "Gear must stay protected: " + gear.unformattedDisplayName());
+        }
+    }
+
+    @Test
+    void test10_formattingCodesAndCapitalizationDoNotBreakTierDetection() {
+        ItemSnapshot coloredCompressed = new ItemSnapshot(
+                10, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "§7§lCOMPRESSED §fCOBBLESTONE", "§7§lCOMPRESSED §fCOBBLESTONE",
+                List.of(), List.of(), Map.of(), "", "f1", 64
+        );
+        ItemSnapshot coloredSuper = new ItemSnapshot(
+                11, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "§a§lsuper §2compressed §fcobblestone", "§a§lsuper §2compressed §fcobblestone",
+                List.of(), List.of(), Map.of(), "", "f2", 64
+        );
+        ItemSnapshot hexUltra = new ItemSnapshot(
+                12, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "§#FFAA00Ultra §#FFFF55Compressed §fCobblestone", "§#FFAA00Ultra §#FFFF55Compressed §fCobblestone",
+                List.of(), List.of(), Map.of(), "", "f3", 16
+        );
+        ItemSnapshot legacyHexAtomic = new ItemSnapshot(
+                13, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "§x§f§f§0§0§0§0aToMiC cOmPrEsSeD cObBlEsToNe", "§x§f§f§0§0§0§0aToMiC cOmPrEsSeD cObBlEsToNe",
+                List.of(), List.of(), Map.of(), "", "f4", 1
+        );
+
+        assertEquals(Optional.of(CompressionTier.COMPRESSED), CompressionTierMatcher.detectTier(coloredCompressed, false, false));
+        assertEquals(Optional.of(CompressionTier.SUPER_COMPRESSED), CompressionTierMatcher.detectTier(coloredSuper, false, false));
+        assertEquals(Optional.of(CompressionTier.ULTRA_COMPRESSED), CompressionTierMatcher.detectTier(hexUltra, false, false));
+        assertEquals(Optional.of(CompressionTier.ATOMIC_COMPRESSED), CompressionTierMatcher.detectTier(legacyHexAtomic, false, false));
+
+        // Case-sensitive rule respects exact capitalization when enabled
+        FilterRule caseSensitiveUltra = new FilterRule(null, "Ultra Compressed", MatchMode.COMPRESSION_TIER, true, false, true, "");
+        assertTrue(engine.matches(hexUltra, caseSensitiveUltra));
+        ItemSnapshot lowerUltra = blockItem("minecraft:cobblestone", "ultra compressed cobblestone", "ultra compressed cobblestone", List.of());
+        assertFalse(engine.matches(lowerUltra, caseSensitiveUltra));
+    }
+
+    @Test
+    void test11_loreBasedTierDetectionWorksWithoutOverridingExplicitDisplayNameTier() {
+        FilterProfile profile = starterWithBlacklistTiersEnabled("Compressed", "Super Compressed");
+
+        ItemSnapshot loreUltra = blockItem(
+                "minecraft:cobblestone",
+                "Mining Block",
+                "§bMining Block",
+                List.of("§7Tier: §6§lUltra Compressed", "§8262,144x Cobblestone")
+        );
+        ItemSnapshot loreMega = blockItem(
+                "minecraft:stone",
+                "Compressed-Style Block",
+                "§dSpecial Block",
+                List.of("§7Compression: §dMega Compressed")
+        );
+        ItemSnapshot loreHyper = blockItem(
+                "minecraft:deepslate",
+                "Deep Block",
+                "§cDeep Block",
+                List.of("§8[§cHyper Compressed§8]")
+        );
+        ItemSnapshot loreAtomic = blockItem(
+                "minecraft:obsidian",
+                "Core Block",
+                "§4Core Block",
+                List.of("§7Compression Tier - §4Atomic Compressed")
+        );
+        ItemSnapshot loreCompressed = blockItem(
+                "minecraft:cobblestone",
+                "Cobblestone",
+                "§7Cobblestone",
+                List.of("§7Tier: §fCompressed")
+        );
+        ItemSnapshot loreSuper = blockItem(
+                "minecraft:cobblestone",
+                "Cobblestone",
+                "§eCobblestone",
+                List.of("§7Tier: §eSuper Compressed")
+        );
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(loreUltra, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(loreMega, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(loreHyper, profile).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(loreAtomic, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(loreCompressed, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(loreSuper, profile).decision());
+
+        // Display name takes priority over upgrade/recipe lore mentioning a higher tier
+        ItemSnapshot compressedWithUpgradeLore = blockItem(
+                "minecraft:cobblestone",
+                "Compressed Cobblestone",
+                "§7Compressed Cobblestone",
+                List.of("§7Next Tier: §6Ultra Compressed", "§8Craft 64x into Super Compressed Cobblestone")
+        );
+        assertEquals(Optional.of(CompressionTier.COMPRESSED), CompressionTierMatcher.detectTier(compressedWithUpgradeLore, false, false));
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(compressedWithUpgradeLore, profile).decision());
+    }
+
+    @Test
+    void test12_similarNamesDoNotCreateFalsePositives() {
+        FilterRule compressedRule = FilterRule.create("Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule superRule = FilterRule.create("Super Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule ultraRule = FilterRule.create("Ultra Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule megaRule = FilterRule.create("Mega Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule hyperRule = FilterRule.create("Hyper Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule atomicRule = FilterRule.create("Atomic Compressed", MatchMode.COMPRESSION_TIER, true, "");
+
+        List<ItemSnapshot> nonCompressedLookalikes = List.of(
+                blockItem("minecraft:cobblestone", "Uncompressed Cobblestone", "Uncompressed Cobblestone", List.of()),
+                blockItem("minecraft:stone", "Decompressed Stone", "Decompressed Stone", List.of()),
+                blockItem("minecraft:stone", "Non-Compressed Stone", "Non-Compressed Stone", List.of()),
+                blockItem("minecraft:stone", "Double Compressed Cobblestone", "Double Compressed Cobblestone", List.of()),
+                blockItem("minecraft:cobblestone", "Super Cobblestone", "Super Cobblestone", List.of()),
+                blockItem("minecraft:cobblestone", "Ultra Cobblestone", "Ultra Cobblestone", List.of()),
+                blockItem("minecraft:cobblestone", "Mega Cobblestone", "Mega Cobblestone", List.of()),
+                blockItem("minecraft:cobblestone", "Hyper Cobblestone", "Hyper Cobblestone", List.of()),
+                blockItem("minecraft:cobblestone", "Atomic Cobblestone", "Atomic Cobblestone", List.of()),
+                blockItem("minecraft:piston", "Cobblestone Compressor", "Cobblestone Compressor", List.of()),
+                blockItem("minecraft:cobblestone", "Cobblestone", "Cobblestone", List.of("Next Tier: Ultra Compressed", "Can be crafted into Mega Compressed Cobblestone"))
+        );
+
+        for (ItemSnapshot item : nonCompressedLookalikes) {
+            assertFalse(engine.matches(item, compressedRule), "Compressed falsely matched: " + item.unformattedDisplayName());
+            assertFalse(engine.matches(item, superRule), "Super Compressed falsely matched: " + item.unformattedDisplayName());
+            assertFalse(engine.matches(item, ultraRule), "Ultra Compressed falsely matched: " + item.unformattedDisplayName());
+            assertFalse(engine.matches(item, megaRule), "Mega Compressed falsely matched: " + item.unformattedDisplayName());
+            assertFalse(engine.matches(item, hyperRule), "Hyper Compressed falsely matched: " + item.unformattedDisplayName());
+            assertFalse(engine.matches(item, atomicRule), "Atomic Compressed falsely matched: " + item.unformattedDisplayName());
+        }
+
+        // Also verify starter profile contains NO broad *Compressed* blacklist wildcard
+        FilterProfile starter = StarterProfileFactory.createMiningStarterProfile();
+        assertTrue(starter.getBlacklist().stream().noneMatch(r -> r.getPattern().contains("*Compressed*")));
+        assertTrue(starter.getBlacklist().stream().noneMatch(FilterRule::isEnabled));
+    }
+}
+"""
+
+# 10. MODIFIED: ItemMatchingEngineTest.java (update obsolete STANDALONE_UC_REGEX test to test COMPRESSION_TIER)
+files["cleaninventory/src/test/java/com/cleaninventory/ItemMatchingEngineTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.matching.FormattingUtils;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ItemMatchingEngineTest {
+    private ItemMatchingEngine engine;
+
+    @BeforeEach
+    void setUp() {
+        engine = new ItemMatchingEngine();
+    }
+
+    @Test
+    void exactNameMatchingRespectsCaseSensitivity() {
+        ItemSnapshot item = new ItemSnapshot(
+                10, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§eCompressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp1", 64
+        );
+
+        FilterRule ciRule = new FilterRule(null, "compressed stone", MatchMode.EXACT_NAME, false, false, true, "");
+        FilterRule csRule = new FilterRule(null, "compressed stone", MatchMode.EXACT_NAME, true, false, true, "");
+        FilterRule wrongExact = new FilterRule(null, "Compressed", MatchMode.EXACT_NAME, false, false, true, "");
+
+        assertTrue(engine.matches(item, ciRule));
+        assertFalse(engine.matches(item, csRule));
+        assertFalse(engine.matches(item, wrongExact));
+    }
+
+    @Test
+    void partialAndWildcardNameMatchingWorks() {
+        ItemSnapshot item = new ItemSnapshot(
+                11, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Super Compressed Cobblestone", "§cSuper Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "fp2", 32
+        );
+
+        FilterRule partial = FilterRule.create("Super Compressed", MatchMode.PARTIAL_NAME, true, "");
+        FilterRule wildcard = FilterRule.create("*Cobblestone", MatchMode.PARTIAL_NAME, true, "");
+
+        assertTrue(engine.matches(item, partial));
+        assertTrue(engine.matches(item, wildcard));
+    }
+
+    @Test
+    void itemIdAndCategoryMatchingDistinguishBlocksFromToolsAndArmor() {
+        ItemSnapshot pickaxe = new ItemSnapshot(
+                0, "minecraft:netherite_pickaxe", ItemCategory.TOOL,
+                "Custom Compressed Pickaxe", "§bCustom Compressed Pickaxe",
+                List.of(), List.of(), Map.of(), "", "fp3", 1
+        );
+        ItemSnapshot block = new ItemSnapshot(
+                12, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "fp4", 64
+        );
+
+        assertTrue(engine.matches(pickaxe, FilterRule.create("minecraft:netherite_pickaxe", MatchMode.ITEM_ID, true, "")));
+        assertTrue(engine.matches(pickaxe, FilterRule.create("minecraft:*_pickaxe", MatchMode.ITEM_ID, true, "")));
+        assertTrue(engine.matches(pickaxe, FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "")));
+        assertFalse(engine.matches(pickaxe, FilterRule.create("BLOCK", MatchMode.ITEM_CATEGORY, true, "")));
+
+        assertTrue(engine.matches(block, FilterRule.create("BLOCK", MatchMode.ITEM_CATEGORY, true, "")));
+        assertFalse(engine.matches(block, FilterRule.create("TOOL", MatchMode.ITEM_CATEGORY, true, "")));
+    }
+
+    @Test
+    void compressionTierMatchingDistinguishesExactTechMinesTiers() {
+        FilterRule compressedOnly = FilterRule.create("Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule superOnly = FilterRule.create("Super Compressed", MatchMode.COMPRESSION_TIER, true, "");
+        FilterRule multiHighTiers = FilterRule.create("Ultra Compressed, Mega Compressed, Hyper Compressed, Atomic Compressed", MatchMode.COMPRESSION_TIER, true, "");
+
+        ItemSnapshot compressed = new ItemSnapshot(10, "minecraft:stone", ItemCategory.BLOCK, "Compressed Stone", "§7Compressed Stone", List.of(), List.of(), Map.of(), "", "c1", 64);
+        ItemSnapshot superComp = new ItemSnapshot(11, "minecraft:stone", ItemCategory.BLOCK, "Super Compressed Stone", "§eSuper Compressed Stone", List.of(), List.of(), Map.of(), "", "c2", 64);
+        ItemSnapshot hyperComp = new ItemSnapshot(12, "minecraft:stone", ItemCategory.BLOCK, "Hyper Compressed Stone", "§cHyper Compressed Stone", List.of(), List.of(), Map.of(), "", "c3", 1);
+
+        assertTrue(engine.matches(compressed, compressedOnly));
+        assertFalse(engine.matches(superComp, compressedOnly));
+        assertFalse(engine.matches(hyperComp, compressedOnly));
+
+        assertTrue(engine.matches(superComp, superOnly));
+        assertFalse(engine.matches(compressed, superOnly));
+
+        assertTrue(engine.matches(hyperComp, multiHighTiers));
+        assertFalse(engine.matches(superComp, multiHighTiers));
+    }
+
+    @Test
+    void loreMatchingChecksPlainAndFormattedLore() {
+        ItemSnapshot item = new ItemSnapshot(
+                12, "minecraft:diamond_block", ItemCategory.BLOCK,
+                "Mining Block", "§bMining Block",
+                List.of("Tier: Super Compressed", "Mining World Drop"),
+                List.of("§7Tier: §cSuper Compressed", "§8Mining World Drop"),
+                Map.of(), "", "fp5", 16
+        );
+
+        FilterRule plainLore = new FilterRule(null, "Super Compressed", MatchMode.LORE, false, false, true, "");
+        FilterRule formattedLoreMatch = new FilterRule(null, "§cSuper Compressed", MatchMode.LORE, false, true, true, "");
+        FilterRule formattedLoreMismatch = new FilterRule(null, "§aSuper Compressed", MatchMode.LORE, false, true, true, "");
+
+        assertTrue(engine.matches(item, plainLore));
+        assertTrue(engine.matches(item, formattedLoreMatch));
+        assertFalse(engine.matches(item, formattedLoreMismatch));
+    }
+
+    @Test
+    void formattingCodeHandlingDistinguishesFormattedVsUnformatted() {
+        String raw = "§6§lUltra Compressed §#FF5500Obsidian";
+        assertEquals("Ultra Compressed Obsidian", FormattingUtils.stripFormatting(raw));
+
+        ItemSnapshot item = new ItemSnapshot(
+                13, "minecraft:obsidian", ItemCategory.BLOCK,
+                "Ultra Compressed Obsidian", raw,
+                List.of(), List.of(), Map.of(), "", "fp6", 4
+        );
+
+        FilterRule unformattedExact = new FilterRule(null, "Ultra Compressed Obsidian", MatchMode.EXACT_NAME, false, false, true, "");
+        FilterRule formattedExactHit = new FilterRule(null, "§6§lUltra Compressed §#FF5500Obsidian", MatchMode.EXACT_NAME, false, true, true, "");
+        FilterRule formattedExactMiss = new FilterRule(null, "§aUltra Compressed Obsidian", MatchMode.EXACT_NAME, false, true, true, "");
+
+        assertTrue(engine.matches(item, unformattedExact));
+        assertTrue(engine.matches(item, formattedExactHit));
+        assertFalse(engine.matches(item, formattedExactMiss));
+    }
+
+    @Test
+    void regexAndCustomDataMatchingWorkAndInvalidRegexDoesNotThrow() {
+        ItemSnapshot item = new ItemSnapshot(
+                14, "minecraft:deepslate", ItemCategory.BLOCK,
+                "Tier 3 Compressed Deepslate", "§7Tier 3 Compressed Deepslate",
+                List.of(), List.of(),
+                Map.of("mining_tier", "compressed_3", "plugin.id", "block_comp_3"),
+                "{mining_tier:\\"compressed_3\\",plugin:{id:\\"block_comp_3\\"}}",
+                "fp7", 64
+        );
+
+        FilterRule validRegex = FilterRule.create("^Tier\\\\s+[1-5]\\\\s+Compressed.*", MatchMode.REGEX, true, "");
+        FilterRule invalidRegex = FilterRule.create("[unclosed-group", MatchMode.REGEX, true, "");
+        FilterRule customDataRule = FilterRule.create("mining_tier=compressed_*", MatchMode.CUSTOM_DATA, true, "");
+
+        assertTrue(engine.matches(item, validRegex));
+        assertFalse(engine.matches(item, invalidRegex));
+        assertTrue(engine.matches(item, customDataRule));
+    }
+
+    @Test
+    void identityFingerprintDetectsLoreOrMetadataChangesBeforeDrop() {
+        ItemSnapshot scanned = new ItemSnapshot(
+                14, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of("Tier 1"), List.of("§7Tier 1"),
+                Map.of("tier", "1"), "{tier:\\"1\\"}", "cat=BLOCK|nbt={tier:\\"1\\"}", 64
+        );
+        ItemSnapshot swappedLore = new ItemSnapshot(
+                14, "minecraft:stone", ItemCategory.BLOCK,
+                "Compressed Stone", "§7Compressed Stone",
+                List.of("Tier 99 - Ultra"), List.of("§6Tier 99 - Ultra"),
+                Map.of("tier", "99"), "{tier:\\"99\\"}", "cat=BLOCK|nbt={tier:\\"99\\"}", 64
+        );
+
+        assertTrue(scanned.matchesIdentityOf(scanned));
+        assertFalse(scanned.matchesIdentityOf(swappedLore));
+    }
+}
+"""
+
+# 11. MODIFIED: InventoryFilterServiceTest.java (align with TechMines Mining Starter rules)
+files["cleaninventory/src/test/java/com/cleaninventory/InventoryFilterServiceTest.java"] = """package com.cleaninventory;
+
+import com.cleaninventory.config.StarterProfileFactory;
+import com.cleaninventory.filter.BlacklistManager;
+import com.cleaninventory.filter.InventoryFilterService;
+import com.cleaninventory.filter.WhitelistManager;
+import com.cleaninventory.matching.ItemMatchingEngine;
+import com.cleaninventory.model.FilterProfile;
+import com.cleaninventory.model.FilterRule;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+import com.cleaninventory.model.MatchMode;
+import com.cleaninventory.model.MatchResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class InventoryFilterServiceTest {
+    private InventoryFilterService filterService;
+
+    @BeforeEach
+    void setUp() {
+        ItemMatchingEngine engine = new ItemMatchingEngine();
+        filterService = new InventoryFilterService(new WhitelistManager(engine), new BlacklistManager(engine));
+    }
+
+    @Test
+    void highCompressionTiersCannotBeDroppedWhenLowerTierBlacklistRulesAreEnabled() {
+        FilterProfile profile = StarterProfileFactory.createMiningStarterProfile();
+        for (FilterRule rule : profile.getBlacklist()) {
+            if (rule.getMatchMode() == MatchMode.COMPRESSION_TIER) {
+                rule.setEnabled(true);
+            }
+        }
+
+        List<ItemSnapshot> protectedItems = List.of(
+                new ItemSnapshot(10, "minecraft:cobblestone", ItemCategory.BLOCK,
+                        "Ultra Compressed Cobblestone", "§6§lUltra Compressed Cobblestone",
+                        List.of("262,144x Cobblestone"), List.of("§e262,144x Cobblestone"),
+                        Map.of(), "", "uc1", 12),
+                new ItemSnapshot(11, "minecraft:stone", ItemCategory.BLOCK,
+                        "Mega Compressed Stone", "§dMega Compressed Stone",
+                        List.of(), List.of(), Map.of(), "", "mc1", 6),
+                new ItemSnapshot(12, "minecraft:deepslate", ItemCategory.BLOCK,
+                        "Hyper Compressed Deepslate", "§cHyper Compressed Deepslate",
+                        List.of(), List.of(), Map.of(), "", "hc1", 5),
+                new ItemSnapshot(13, "minecraft:obsidian", ItemCategory.BLOCK,
+                        "Atomic Compressed Obsidian", "§4§lAtomic Compressed Obsidian",
+                        List.of(), List.of(), Map.of(), "", "ac1", 2)
+        );
+
+        for (ItemSnapshot protectedItem : protectedItems) {
+            MatchResult result = filterService.evaluate(protectedItem, profile);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(),
+                    "Expected high-tier compressed block to be protected: " + protectedItem.unformattedDisplayName());
+            assertFalse(result.shouldDrop());
+        }
+
+        ItemSnapshot normalCobble = new ItemSnapshot(
+                14, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Cobblestone", "Cobblestone",
+                List.of(), List.of(), Map.of(), "", "n1", 64
+        );
+        ItemSnapshot compressedCobble = new ItemSnapshot(
+                15, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Compressed Cobblestone", "§7Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "lc1", 64
+        );
+        ItemSnapshot superCompressed = new ItemSnapshot(
+                16, "minecraft:cobblestone", ItemCategory.BLOCK,
+                "Super Compressed Cobblestone", "§eSuper Compressed Cobblestone",
+                List.of(), List.of(), Map.of(), "", "sc1", 64
+        );
+
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(normalCobble, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(compressedCobble, profile).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(superCompressed, profile).decision());
+    }
+
+    @Test
+    void enablingBlockCategoryBlacklistTemplateDropsOrdinaryBlocksWhileProtectingHighTiersAndGear() {
+        FilterProfile starter = StarterProfileFactory.createMiningStarterProfile();
+
+        FilterRule blockTemplate = starter.getBlacklist().stream()
+                .filter(r -> r.getMatchMode() == MatchMode.ITEM_CATEGORY && "BLOCK".equals(r.getPattern()))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(blockTemplate.isEnabled(), "BLOCK blacklist template must start disabled");
+
+        blockTemplate.setEnabled(true);
+
+        ItemSnapshot ucBlock = new ItemSnapshot(
+                10, "minecraft:stone", ItemCategory.BLOCK,
+                "Ultra Compressed Stone", "§6Ultra Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "uc", 8
+        );
+        ItemSnapshot megaBlock = new ItemSnapshot(
+                11, "minecraft:stone", ItemCategory.BLOCK,
+                "Mega Compressed Stone", "§dMega Compressed Stone",
+                List.of(), List.of(), Map.of(), "", "mc", 4
+        );
+        ItemSnapshot ordinaryBlock = new ItemSnapshot(
+                12, "minecraft:granite", ItemCategory.BLOCK,
+                "Granite", "Granite",
+                List.of(), List.of(), Map.of(), "", "ord", 64
+        );
+        ItemSnapshot pickaxe = new ItemSnapshot(
+                13, "minecraft:diamond_pickaxe", ItemCategory.TOOL,
+                "Mining Pickaxe", "§bMining Pickaxe",
+                List.of(), List.of(), Map.of(), "", "tool", 1
+        );
+
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(ucBlock, starter).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(megaBlock, starter).decision());
+        assertEquals(MatchResult.Decision.ELIGIBLE_FOR_DROP, filterService.evaluate(ordinaryBlock, starter).decision());
+        assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, filterService.evaluate(pickaxe, starter).decision());
+    }
+
+    @Test
+    void starterProfileProtectsAllToolsArmorWeaponsAndEquipmentViaItemCategory() {
+        FilterProfile starter = StarterProfileFactory.createMiningStarterProfile();
+        assertTrue(starter.getBlacklist().stream().noneMatch(FilterRule::isEnabled));
+
+        starter.getBlacklist().add(FilterRule.create("*", MatchMode.PARTIAL_NAME, true, "Extreme catch-all"));
+
+        List<ItemSnapshot> gearItems = List.of(
+                new ItemSnapshot(10, "minecraft:diamond_pickaxe", ItemCategory.TOOL, "Compressed Breaker", "§bCompressed Breaker", List.of(), List.of(), Map.of(), "", "g1", 1),
+                new ItemSnapshot(11, "minecraft:netherite_axe", ItemCategory.TOOL, "Lumber Axe", "§eLumber Axe", List.of(), List.of(), Map.of(), "", "g2", 1),
+                new ItemSnapshot(12, "minecraft:netherite_sword", ItemCategory.WEAPON, "Server Blade", "§cServer Blade", List.of(), List.of(), Map.of(), "", "g3", 1),
+                new ItemSnapshot(13, "minecraft:diamond_chestplate", ItemCategory.ARMOR, "Miner Chestplate", "§aMiner Chestplate", List.of(), List.of(), Map.of(), "", "g4", 1),
+                new ItemSnapshot(14, "minecraft:elytra", ItemCategory.ARMOR, "Wings", "§dWings", List.of(), List.of(), Map.of(), "", "g5", 1),
+                new ItemSnapshot(15, "minecraft:shield", ItemCategory.EQUIPMENT, "Guard Shield", "§7Guard Shield", List.of(), List.of(), Map.of(), "", "g6", 1)
+        );
+
+        for (ItemSnapshot gear : gearItems) {
+            MatchResult result = filterService.evaluate(gear, starter);
+            assertEquals(MatchResult.Decision.PROTECTED_BY_WHITELIST, result.decision(), "Expected protection for " + gear.itemId());
+        }
+    }
+}
+"""
+
+# 12. MODIFIED: README.md
+files["cleaninventory/README.md"] = """# CleanInventory (Fabric – Minecraft 26.2)
+
+CleanInventory is a client-side Fabric mod for Minecraft 26.2 that filters your inventory by automatically dropping unwanted items matching your **Blacklist** while strictly protecting items matching your **Whitelist**.
+
+> **Build & Test Status Disclaimer:** This repository snapshot has **not** yet been compiled or executed against JDK 25 / Gradle 9.5.1 in the generating sandbox. Run `./gradlew test build` locally on JDK 25 and confirm all compilation and JUnit 5 tests pass before using or distributing the JAR.
+
+---
+
+## TechMines Compression Hierarchy
+
+CleanInventory includes collision-free tier detection for the exact TechMines compressed-block hierarchy:
+
+| Tier | Display Name Format | Normal Block Equivalent | Default Starter Policy |
+|---|---|---|---|
+| **Normal** | `[Block Name]` | `1` | Blacklist template (disabled) |
+| **Compressed** | `Compressed [Block Name]` | `64` | Blacklist template (disabled) |
+| **Super Compressed** | `Super Compressed [Block Name]` | `4,096` | Blacklist template (disabled) |
+| **Ultra Compressed** | `Ultra Compressed [Block Name]` | `262,144` | **Whitelist (enabled)** |
+| **Mega Compressed** | `Mega Compressed [Block Name]` | `16,777,216` | **Whitelist (enabled)** |
+| **Hyper Compressed** | `Hyper Compressed [Block Name]` | `1,073,741,824` | **Whitelist (enabled)** |
+| **Atomic Compressed** | `Atomic Compressed [Block Name]` | `4,398,046,511,104` | **Whitelist (enabled)** |
+
+---
+
+## Features
+
+- **Whitelist Always Wins:** Active whitelist rules are evaluated first and unconditionally override all blacklist rules, including broad rules such as `ITEM_CATEGORY: BLOCK`.
+- **Collision-Free Tier Matching (`COMPRESSION_TIER`):**
+  - Evaluates multi-word tiers (`Atomic`, `Hyper`, `Mega`, `Ultra`, `Super Compressed`) before plain `Compressed`, so `Compressed` never matches higher tiers.
+  - Checks custom display names first (ignoring formatting codes when `Match Formatting (§): NO`) and falls back to lore lines only when the display name specifies no compressed tier.
+  - Works regardless of underlying vanilla item ID (blocks or custom server item IDs).
+  - Rejects similar-name false positives (`Uncompressed`, `Decompressed`, `Non-Compressed`, `Double Compressed`, `Super Cobblestone`, `Compressor`, and upgrade/recipe lore lines such as `Next Tier: Ultra Compressed`).
+- **True Block vs. Gear Classification (`ITEM_CATEGORY`):** Distinguishes `BLOCK`, `TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`, and `OTHER` using Minecraft 26.2 item types (`BlockItem`) and `DataComponents` (`TOOL`, `EQUIPPABLE`, `WEAPON`).
+- **Eight Matching Modes:**
+  1. `EXACT_NAME` — Exact full display name.
+  2. `PARTIAL_NAME` — Substring match when no wildcards are used; anchored glob match when `*` or `?` is present.
+  3. `ITEM_ID` — Minecraft registry item ID (exact, shorthand like `cobblestone`, or wildcard like `minecraft:*_pickaxe`).
+  4. `ITEM_CATEGORY` — Comma- or pipe-separated categories (`BLOCK`, `TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`, `OTHER`).
+  5. `COMPRESSION_TIER` — Exact TechMines tier (`Normal`, `Compressed`, `Super Compressed`, `Ultra Compressed`, `Mega Compressed`, `Hyper Compressed`, `Atomic Compressed`).
+  6. `LORE` — Substring or `*`/`?` glob matched against every lore line.
+  7. `REGEX` — Java regular expression tested against both display name and lore lines (validated before saving).
+  8. `CUSTOM_DATA` — `minecraft:custom_data` `key=value` or raw SNBT matching.
+- **Safe Starter Profile (`Mining Starter`):**
+  - Enabled whitelist rules protect `Ultra Compressed`, `Mega Compressed`, `Hyper Compressed`, `Atomic Compressed`, `TOOL`, `ARMOR`, `WEAPON`, and `EQUIPMENT`.
+  - Blacklist templates (`Normal`, `Compressed`, `Super Compressed`, optional `BLOCK` category, and common ordinary blocks) start **disabled** — no broad `*Compressed*` wildcard is used.
+- **Safety Guards:**
+  - Auto-drop always starts **OFF** when Minecraft launches.
+  - Automatically pauses whenever any GUI screen or non-player container menu is open, or while carrying an item on the cursor.
+  - Re-verifies full item identity (item ID, category, display name, lore, `custom_data` NBT, enchantments, custom model data, and durability) immediately before dropping.
+  - Preserves hotbar and selected-slot protection.
+  - Includes **Preview Mode** and one-click **Test Scan** to inspect drop candidates without dropping anything.
+- **Profiles & Safe JSON Storage:**
+  - Create, clone, rename, delete (with two-click confirmation), export to `config/cleaninventory/exports/` + clipboard, and import from clipboard or `exports/`.
+  - Atomic saves, automatic timestamped backups before schema migration or reset, and non-destructive quarantine backups if `config.json` becomes corrupted.
+
+---
+
+## Multiplayer Compatibility & Ethics Notice
+
+- CleanInventory is intended for personal gameplay and uses standard vanilla client throw clicks (`ClickType.THROW`) at a configurable fixed tick delay (`2–200` ticks).
+- **No anti-cheat bypasses, packet manipulation, or hidden automation are implemented.**
+- Automated inventory dropping may be restricted or disallowed on multiplayer servers. Always verify server rules before enabling automatic dropping.
+
+---
+
+## Default Keybinds
+
+Configurable under **Options -> Controls -> Key Binds -> CleanInventory**:
+
+- `[` — Toggle Automatic Dropping
+- `]` — Open CleanInventory Configuration Screen
+
+---
+
+## Prerequisites & Dependency Verification
+
+1. Install **JDK 25** (`java -version` must report Java 25).
+2. Install **Gradle 9.5.1+** locally to generate the Gradle wrapper (wrapper scripts and `gradle-wrapper.jar` are not bundled in this archive).
+3. Verify that Fabric API `0.161.1+26.2` is available on the official Fabric Maven repository:
+
+### Linux / macOS
+```bash
+# Check Fabric Maven metadata (recommended — avoids URL encoding ambiguity with '+')
+curl -fsSL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)" | grep -F "<version>0.161.1+26.2</version>"
+
+# Optional direct POM check
+curl -fsSIL "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.pom)"
+
+```
+
+### Windows PowerShell
+
+```powershell
+(Invoke-WebRequest "[https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)").Content | Select-String -SimpleMatch "<version>0.161.1+26.2</version>"
+
+```
+
+*(Note: Unobfuscated Minecraft 26.2 uses `net.fabricmc.fabric-loom` with standard `implementation` dependencies rather than `modImplementation`.)*
+
+---
+
+## Generating the Gradle Wrapper & Building Locally
+
+From the `cleaninventory/` project root:
+
+1. Generate `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`:
+```bash
+gradle wrapper --gradle-version 9.5.1
+
+```
+
+
+2. Run the JUnit 5 test suite and build the JAR:
+* Linux / macOS:
+```bash
+./gradlew test build
+
+```
+
+
+* Windows PowerShell / CMD:
+```powershell
+.\\gradlew.bat test build
+
+```
+
+
+
+
+3. Expected outputs after a successful local build:
+* Compiled mod JAR: `build/libs/cleaninventory-1.0.0+26.2.jar`
+* JUnit 5 test report: `build/reports/tests/test/index.html`
+
+
+
+---
+
+## Installation
+
+1. Install **Fabric Loader `0.19.3`+** for Minecraft **26.2**.
+2. Place **Fabric API `0.161.1+26.2**` into `.minecraft/mods/`.
+3. Copy `build/libs/cleaninventory-1.0.0+26.2.jar` into `.minecraft/mods/`.
+4. Launch Minecraft, press `]` to open CleanInventory, review your Whitelist and Blacklist rules with **Test Scan**, and enable **Auto-Drop** when ready.
+
+---
+
+## Configuration Paths
+
+* Main configuration: `.minecraft/config/cleaninventory/config.json`
+* Automatic backups: `.minecraft/config/cleaninventory/backups/`
+* Profile exports/imports: `.minecraft/config/cleaninventory/exports/`
+"""
+
+out_zip = "cleaninventory-fabric-26.2-techmines.zip"
+with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+for rel_path, content in sorted(files.items()):
+zf.writestr(rel_path, content)
+
+# Static verification of archive
+
+with zipfile.ZipFile(out_zip, "r") as zf:
+assert zf.testzip() is None
+names = zf.namelist()
+java_files = [n for n in names if n.endswith(".java")]
+for jf in java_files:
+src = zf.read(jf).decode("utf-8")
+m = re.search(r"^package\s+([\w.]+);", src, re.M)
+assert m, f"Missing package in {jf}"
+pkg = m.group(1)
+assert f"/{pkg.replace('.', '/')}/" in jf, f"Package mismatch: {jf}"
+if jf.endswith("ConfigAndProfileTest.java"):
+assert src.count("{") - 1 == src.count("}")
+else:
+assert src.count("{") == src.count("}"), f"Brace mismatch in {jf}"
+
+```
+# Verify JSON validity
+for jf in ["cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json",
+           "cleaninventory/src/main/resources/fabric.mod.json"]:
+    json.loads(zf.read(jf).decode("utf-8"))
+
+# Verify MatchMode exhaustive switch coverage in all files using switch over MatchMode
+match_modes = ["EXACT_NAME", "PARTIAL_NAME", "ITEM_ID", "ITEM_CATEGORY", "COMPRESSION_TIER", "LORE", "REGEX", "CUSTOM_DATA"]
+for target in [
+    "cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java",
+    "cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java",
+]:
+    src = zf.read(target).decode("utf-8")
+    for mm in match_modes:
+        assert f"case {mm} ->" in src, f"Missing switch case {mm} in {target}"
+
+# Verify no broad *Compressed* rule remains in StarterProfileFactory
+spf = zf.read("cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java").decode("utf-8")
+assert "*Compressed*" not in spf
+
+print(f"Archive {out_zip} built with {len(names)} files ({len(java_files)} Java files). All static checks passed.")
+
+```
+
+```
+
+```text?code_stdout&code_event_index=4
+Traceback (most recent call last):
+  File "<xbox-string>", line 1823, in <module>
+    assert "*Compressed*" not in spf
+AssertionError
+
+
+```
+
+```python
+import re
+import json
+import zipfile
+
+# 1. Re-load files from our just-created ZIP and apply the two refinements
+with zipfile.ZipFile("cleaninventory-fabric-26.2-techmines.zip", "r") as zf:
+    files = {name: zf.read(name).decode("utf-8") for name in zf.namelist()}
+
+# Refine CompressionTierMatcher.java: reject hyphenated compounds like "Compressed-Style Block"
+ctm = files["cleaninventory/src/main/java/com/cleaninventory/matching/CompressionTierMatcher.java"]
+old_boundary = """        char nextChar = text.charAt(phraseLen);
+        return !Character.isLetterOrDigit(nextChar);"""
+new_boundary = """        char nextChar = text.charAt(phraseLen);
+        return Character.isWhitespace(nextChar)
+                || nextChar == ']'
+                || nextChar == ')'
+                || nextChar == ':'
+                || nextChar == ','
+                || nextChar == '.';"""
+assert old_boundary in ctm
+files["cleaninventory/src/main/java/com/cleaninventory/matching/CompressionTierMatcher.java"] = ctm.replace(old_boundary, new_boundary, 1)
+
+# Refine TechMinesCompressionTierTest.java: clean loreMega name and add Compressed-Style Block to false positives
+tct = files["cleaninventory/src/test/java/com/cleaninventory/TechMinesCompressionTierTest.java"]
+tct = tct.replace(
+    '                "Compressed-Style Block",\n                "§dSpecial Block",',
+    '                "Special Block",\n                "§dSpecial Block",'
+)
+tct = tct.replace(
+    '                blockItem("minecraft:stone", "Non-Compressed Stone", "Non-Compressed Stone", List.of()),',
+    '                blockItem("minecraft:stone", "Non-Compressed Stone", "Non-Compressed Stone", List.of()),\n'
+    '                blockItem("minecraft:stone", "Compressed-Style Block", "Compressed-Style Block", List.of()),'
+)
+files["cleaninventory/src/test/java/com/cleaninventory/TechMinesCompressionTierTest.java"] = tct
+
+# Also verify StarterProfileFactory has NO blacklist rule with *Compressed* (checked on rule lines, not Javadoc)
+spf = files["cleaninventory/src/main/java/com/cleaninventory/config/StarterProfileFactory.java"]
+for line in spf.splitlines():
+    if "FilterRule.create" in line:
+        assert "*Compressed*" not in line, f"Found broad wildcard in rule: {line}"
+
+# Write final ZIP
+out_zip = "cleaninventory-fabric-26.2-techmines.zip"
+with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    for rel_path, content in sorted(files.items()):
+        zf.writestr(rel_path, content)
+
+# Mirror CompressionTierMatcher exact algorithm in Python and test EVERY case from TechMinesCompressionTierTest
+LEGACY_AND_HEX = re.compile(r"(?i)§x(?:§[0-9a-f]){6}|§#[0-9a-f]{6}|§[0-9a-fk-or]")
+MULTI_WS = re.compile(r"\s+")
+LEADING_DEC = re.compile(r"^[^A-Za-z0-9]+")
+LEADING_BRACKET = re.compile(r"^(?:\[[^\]]+]|\([^)]+\))\s+")
+LORE_SPLIT = re.compile(r"^(.+?)(?:[:|»•=|\u2014\u2013]|\s+[-—–]\s+)\s*(.+)$")
+# Wait - mirror the EXACT Java regex: ^(.+?)(?:[:|»•=]|\s+[-—–]\s+)\s*(.+)$
+LORE_SPLIT_EXACT = re.compile(r"^(.+?)(?:[:|»•=]|\s+[-—–]\s+)\s*(.+)$")
+IGNORED_LABELS = ["next", "upgrade", "craft", "recipe", "target", "into", "requires", "need"]
+
+TIERS = [
+    ("ATOMIC_COMPRESSED", "Atomic Compressed"),
+    ("HYPER_COMPRESSED", "Hyper Compressed"),
+    ("MEGA_COMPRESSED", "Mega Compressed"),
+    ("ULTRA_COMPRESSED", "Ultra Compressed"),
+    ("SUPER_COMPRESSED", "Super Compressed"),
+    ("COMPRESSED", "Compressed"),
+]
+
+def normalize_line(raw, match_formatted):
+    if not raw:
+        return ""
+    cleaned = raw if match_formatted else LEGACY_AND_HEX.sub("", raw)
+    return MULTI_WS.sub(" ", cleaned.strip())
+
+def strip_leading_dec(text):
+    return LEADING_DEC.sub("", text, count=1) if text else ""
+
+def starts_with_tier(text, phrase, case_sensitive):
+    if len(text) < len(phrase):
+        return False
+    for exp, act in zip(phrase, text):
+        if exp == " ":
+            if act not in (" ", "-"):
+                return False
+        elif case_sensitive:
+            if act != exp:
+                return False
+        else:
+            if act.lower() != exp.lower():
+                return False
+    if len(text) == len(phrase):
+        return True
+    nxt = text[len(phrase)]
+    return nxt.isspace() or nxt in ("]", ")", ":", ",", ".")
+
+def match_prefix(text, case_sensitive):
+    if not text:
+        return None
+    for code, disp in TIERS:
+        if starts_with_tier(text, disp, case_sensitive):
+            return code
+    return None
+
+def detect_name(norm, cs):
+    if not norm:
+        return None
+    d = match_prefix(strip_leading_dec(norm), cs)
+    if d:
+        return d
+    m = LEADING_BRACKET.match(norm)
+    if m:
+        return match_prefix(strip_leading_dec(norm[m.end():]), cs)
+    return None
+
+def detect_lore(norm, cs):
+    if not norm:
+        return None
+    d = match_prefix(strip_leading_dec(norm), cs)
+    if d:
+        return d
+    m = LORE_SPLIT_EXACT.match(norm)
+    if m:
+        label = m.group(1).strip().lower()
+        if any(k in label for k in IGNORED_LABELS):
+            return None
+        return match_prefix(strip_leading_dec(m.group(2).strip()), cs)
+    return None
+
+def detect_tier(category, name, lore, cs=False, mf=False):
+    nt = detect_name(normalize_line(name, mf), cs)
+    if nt:
+        return nt
+    for line in lore:
+        lt = detect_lore(normalize_line(line, mf), cs)
+        if lt:
+            return lt
+    return "NORMAL" if category == "BLOCK" else None
+
+# Run verification matrix
+assert detect_tier("BLOCK", "Cobblestone", []) == "NORMAL"
+assert detect_tier("BLOCK", "Compressed Cobblestone", []) == "COMPRESSED"
+assert detect_tier("OTHER", "Compressed Cobblestone", []) == "COMPRESSED"
+assert detect_tier("BLOCK", "Super Compressed Cobblestone", []) == "SUPER_COMPRESSED"
+assert detect_tier("BLOCK", "Ultra Compressed Cobblestone", []) == "ULTRA_COMPRESSED"
+assert detect_tier("BLOCK", "Mega Compressed Cobblestone", []) == "MEGA_COMPRESSED"
+assert detect_tier("BLOCK", "Hyper Compressed Cobblestone", []) == "HYPER_COMPRESSED"
+assert detect_tier("BLOCK", "Atomic Compressed Cobblestone", []) == "ATOMIC_COMPRESSED"
+
+# Formatting & capitalization
+assert detect_tier("BLOCK", "§7§lCOMPRESSED §fCOBBLESTONE", []) == "COMPRESSED"
+assert detect_tier("BLOCK", "§a§lsuper §2compressed §fcobblestone", []) == "SUPER_COMPRESSED"
+assert detect_tier("BLOCK", "§#FFAA00Ultra §#FFFF55Compressed §fCobblestone", []) == "ULTRA_COMPRESSED"
+assert detect_tier("BLOCK", "§x§f§f§0§0§0§0aToMiC cOmPrEsSeD cObBlEsToNe", []) == "ATOMIC_COMPRESSED"
+assert detect_tier("BLOCK", "§#FFAA00Ultra §#FFFF55Compressed §fCobblestone", [], cs=True) == "ULTRA_COMPRESSED"
+assert detect_tier("BLOCK", "ultra compressed cobblestone", [], cs=True) == "NORMAL"
+
+# Lore detection & display-name precedence
+assert detect_tier("BLOCK", "Mining Block", ["§7Tier: §6§lUltra Compressed"]) == "ULTRA_COMPRESSED"
+assert detect_tier("BLOCK", "Special Block", ["§7Compression: §dMega Compressed"]) == "MEGA_COMPRESSED"
+assert detect_tier("BLOCK", "Deep Block", ["§8[§cHyper Compressed§8]"]) == "HYPER_COMPRESSED"
+assert detect_tier("BLOCK", "Core Block", ["§7Compression Tier - §4Atomic Compressed"]) == "ATOMIC_COMPRESSED"
+assert detect_tier("BLOCK", "Cobblestone", ["§7Tier: §fCompressed"]) == "COMPRESSED"
+assert detect_tier("BLOCK", "Cobblestone", ["§7Tier: §eSuper Compressed"]) == "SUPER_COMPRESSED"
+assert detect_tier("BLOCK", "Compressed Cobblestone", ["§7Next Tier: §6Ultra Compressed", "§8Craft 64x into Super Compressed Cobblestone"]) == "COMPRESSED"
+
+# False positives -> must all resolve to NORMAL (never any compressed tier)
+for fp_name, fp_lore in [
+    ("Uncompressed Cobblestone", []),
+    ("Decompressed Stone", []),
+    ("Non-Compressed Stone", []),
+    ("Compressed-Style Block", []),
+    ("Double Compressed Cobblestone", []),
+    ("Super Cobblestone", []),
+    ("Ultra Cobblestone", []),
+    ("Mega Cobblestone", []),
+    ("Hyper Cobblestone", []),
+    ("Atomic Cobblestone", []),
+    ("Cobblestone Compressor", []),
+    ("Cobblestone", ["Next Tier: Ultra Compressed", "Can be crafted into Mega Compressed Cobblestone"]),
+]:
+    res = detect_tier("BLOCK", fp_name, fp_lore)
+    assert res == "NORMAL", f"False positive for {fp_name} / {fp_lore}: got {res}"
+
+# Non-block tool -> None (not NORMAL)
+assert detect_tier("TOOL", "Mining Pickaxe", []) is None
+
+# Final ZIP integrity check
+with zipfile.ZipFile(out_zip, "r") as zf:
+    assert zf.testzip() is None
+    names = zf.namelist()
+    java_files = [n for n in names if n.endswith(".java")]
+    for jf in java_files:
+        src = zf.read(jf).decode("utf-8")
+        m = re.search(r"^package\s+([\w.]+);", src, re.M)
+        assert m, f"Missing package in {jf}"
+        pkg = m.group(1)
+        assert f"/{pkg.replace('.', '/')}/" in jf, f"Package mismatch: {jf}"
+        if jf.endswith("ConfigAndProfileTest.java"):
+            assert src.count("{") - 1 == src.count("}")
+        else:
+            assert src.count("{") == src.count("}"), f"Brace mismatch in {jf}"
+
+    for jf in ["cleaninventory/src/main/resources/assets/cleaninventory/lang/en_us.json",
+               "cleaninventory/src/main/resources/fabric.mod.json"]:
+        json.loads(zf.read(jf).decode("utf-8"))
+
+    match_modes = ["EXACT_NAME", "PARTIAL_NAME", "ITEM_ID", "ITEM_CATEGORY", "COMPRESSION_TIER", "LORE", "REGEX", "CUSTOM_DATA"]
+    for target in [
+        "cleaninventory/src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java",
+        "cleaninventory/src/main/java/com/cleaninventory/gui/RuleEditScreen.java",
+    ]:
+        src = zf.read(target).decode("utf-8")
+        for mm in match_modes:
+            assert f"case {mm} ->" in src, f"Missing switch case {mm} in {target}"
+
+print(f"SUCCESS: {out_zip} verified ({len(names)} total files, {len(java_files)} Java files). All Python-mirrored tier checks passed.")
+
+
+```
+
+```text
+SUCCESS: cleaninventory-fabric-26.2-techmines.zip verified (45 total files, 36 Java files). All Python-mirrored tier checks passed.
+
+
+```
+
+Updated the CleanInventory Fabric 26.2 project to support the exact 7-tier TechMines compressed-block hierarchy without redesigning the GUI, altering safety guards, or touching unrelated source files.
+
+> **Honest Build & Test Status:** This sandbox has no `javac`, no JDK 25, and no Gradle installation. **No JDK 25 Gradle build or JUnit 5 test execution was performed.** Only static checks (ZIP integrity, JSON parsing, package/brace alignment, exhaustive `MatchMode` switch verification) and a Python mirror check of the `CompressionTierMatcher` algorithm were run. Do not treat the project as build-ready until you run `./gradlew test build` locally on JDK 25.
+
+---
+
+## 1. Inspection of Existing Implementation & Required Modifications
+
+Inspecting the existing 42-file project (`cleaninventory-fabric-26.2.zip`) showed three gaps against the TechMines hierarchy:
+
+* **`StarterProfileFactory.java`** only protected `Ultra Compressed` / `[UC]` (missing `Mega Compressed`, `Hyper Compressed`, and `Atomic Compressed`) and still included a broad `*Compressed*` blacklist template.
+* **`ItemMatchingEngine.java`** had no dedicated collision-free tier matcher, so substring or wildcard rules targeting `Compressed` could collide with higher tiers (`Super`, `Ultra`, `Mega`, `Hyper`, `Atomic Compressed`) or false-positive lookalikes.
+* **`MatchMode.java`, `ConfigValidator.java`, `ConfigManager.java`, and `RuleEditScreen.java**` needed minimal updates to support a first-class `COMPRESSION_TIER` mode editable in the existing GUI without modifying GUI layout or unrelated classes.
+
+All existing safety components (`DropController.java`, `MinecraftDropExecutor.java`, `InventoryScanner.java`, `CleanInventoryMod.java`), profile management (`ProfileManager.java`, `ProfileManageScreen.java`), and core screens (`CleanInventoryScreen.java`, `RuleListWidget.java`, `ConfirmResetScreen.java`) remained untouched.
+
+---
+
+## 2. Modified & Added Files
+
+### Added Files (3)
+
+* `src/main/java/com/cleaninventory/model/CompressionTier.java` — Defines the 7 TechMines tiers (`NORMAL`, `COMPRESSED`, `SUPER_COMPRESSED`, `ULTRA_COMPRESSED`, `MEGA_COMPRESSED`, `HYPER_COMPRESSED`, `ATOMIC_COMPRESSED`) with display names, normal-block equivalents (`1` through `4,398,046,511,104`), specificity ordering, and pattern parsing.
+* `src/main/java/com/cleaninventory/matching/CompressionTierMatcher.java` — Collision-free tier detection across display name and lore.
+* `src/test/java/com/cleaninventory/TechMinesCompressionTierTest.java` — Dedicated JUnit 5 suite covering all 12 required scenarios.
+
+### Modified Files (9)
+
+* `src/main/java/com/cleaninventory/model/MatchMode.java` — Added `COMPRESSION_TIER("Compression Tier")`.
+* `src/main/java/com/cleaninventory/matching/ItemMatchingEngine.java` — Added `COMPRESSION_TIER` handling (single or comma/pipe-separated tiers).
+* `src/main/java/com/cleaninventory/config/StarterProfileFactory.java` — Replaced the old UC rules and `*Compressed*` template with exact TechMines whitelist rules (`Ultra`, `Mega`, `Hyper`, `Atomic Compressed`, `TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`) and disabled per-tier blacklist templates (`Normal`, `Compressed`, `Super Compressed`, optional `BLOCK`, and ordinary vanilla mining blocks).
+* `src/main/java/com/cleaninventory/config/ConfigValidator.java` — Added validation for `COMPRESSION_TIER` rules.
+* `src/main/java/com/cleaninventory/config/ConfigManager.java` — Added legacy alias mapping (`TIER`, `COMPRESSION` mapped to `COMPRESSION_TIER`).
+* `src/main/java/com/cleaninventory/gui/RuleEditScreen.java` — Added exhaustive `COMPRESSION_TIER` hint and save validation inside the existing edit screen (no layout changes).
+* `src/test/java/com/cleaninventory/ItemMatchingEngineTest.java` — Replaced obsolete `STANDALONE_UC_REGEX` test with `COMPRESSION_TIER` unit test.
+* `src/test/java/com/cleaninventory/InventoryFilterServiceTest.java` — Updated starter-profile assertions to match the TechMines rules.
+* `README.md` — Documented the TechMines hierarchy table, `COMPRESSION_TIER` behavior, and updated *Mining Starter* defaults.
+
+---
+
+## 3. Summary of Matching Logic
+
+| Tier | Display Name Format | Equivalent | Default Mining Starter Policy |
+| --- | --- | --- | --- |
+| **Normal** | `[Block Name]` | 1 | Blacklist template (disabled) |
+| **Compressed** | `Compressed [Block Name]` | 64 | Blacklist template (disabled) |
+| **Super Compressed** | `Super Compressed [Block Name]` | 4,096 | Blacklist template (disabled) |
+| **Ultra Compressed** | `Ultra Compressed [Block Name]` | 262,144 | **Whitelist (enabled)** |
+| **Mega Compressed** | `Mega Compressed [Block Name]` | 16,777,216 | **Whitelist (enabled)** |
+| **Hyper Compressed** | `Hyper Compressed [Block Name]` | 1,073,741,824 | **Whitelist (enabled)** |
+| **Atomic Compressed** | `Atomic Compressed [Block Name]` | 4,398,046,511,104 | **Whitelist (enabled)** |
+
+How `CompressionTierMatcher.detectTier(...)` prevents collisions and false positives:
+
+1. **Formatting & Capitalization Normalization:** When `matchFormatted` is `false` (default), strips all legacy (`§0`–`§f`, `§k`–`§r`) and hex (`§#RRGGBB`, `§x§R§R§G§G§B§B`) codes via `FormattingUtils.stripFormatting(...)` and collapses repeated spaces. Matches case-insensitively when `caseSensitive` is `false` (default) and strictly when `caseSensitive` is `true`.
+2. **Display Name First, Specificity Order:** Evaluates display name before lore so recipe/upgrade lore on lower tiers (such as `Next Tier: Ultra Compressed`) cannot override an item's actual tier. Always checks the 6 compressed tiers in strict descending specificity (`Atomic` before `Hyper` before `Mega` before `Ultra` before `Super` before `Compressed`) at the start of the name (or after a leading symbol/bracket tag like `[T1]`), followed by whitespace, punctuation, or end-of-string (excluding hyphenated compounds like `Compressed-Style Block`).
+3. **Structured Lore Fallback:** Only inspects lore lines if the display name specifies no compressed tier. Accepts tier names at the start of a lore line or after a key-value separator (`:`, `|`, `»`, `•`, `=`, or spaced `-`), while ignoring upgrade/recipe labels (`next`, `upgrade`, `craft`, `recipe`, `target`, `into`, `requires`, `need`) and non-spaced hyphens (`Non-Compressed`).
+4. **Vanilla Item-ID Independence:** All 6 compressed tiers match regardless of underlying vanilla item ID (blocks or non-block custom items). If neither display name nor lore identifies a compressed tier, items in `ItemCategory.BLOCK` resolve to `NORMAL`; tools, armor, weapons, equipment, and non-blocks resolve to `Optional.empty()`.
+5. **Whitelist Priority:** `InventoryFilterService.evaluate(...)` evaluates active whitelist rules before blacklist rules, so `Ultra`, `Mega`, `Hyper`, `Atomic Compressed`, and all gear (`TOOL`, `ARMOR`, `WEAPON`, `EQUIPMENT`) stay protected even when `BLOCK` or name-based blacklists are enabled.
+
+### Core Tier Classes
+
+#### `src/main/java/com/cleaninventory/model/CompressionTier.java`
+
+```java
+package com.cleaninventory.model;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+public enum CompressionTier {
+    NORMAL("Normal", 1L),
+    COMPRESSED("Compressed", 64L),
+    SUPER_COMPRESSED("Super Compressed", 4_096L),
+    ULTRA_COMPRESSED("Ultra Compressed", 262_144L),
+    MEGA_COMPRESSED("Mega Compressed", 16_777_216L),
+    HYPER_COMPRESSED("Hyper Compressed", 1_073_741_824L),
+    ATOMIC_COMPRESSED("Atomic Compressed", 4_398_046_511_104L);
+
+    private static final List<CompressionTier> COMPRESSED_TIERS_BY_SPECIFICITY = List.of(
+            ATOMIC_COMPRESSED,
+            HYPER_COMPRESSED,
+            MEGA_COMPRESSED,
+            ULTRA_COMPRESSED,
+            SUPER_COMPRESSED,
+            COMPRESSED
+    );
+
+    private final String displayName;
+    private final long normalBlockEquivalent;
+
+    CompressionTier(String displayName, long normalBlockEquivalent) {
+        this.displayName = displayName;
+        this.normalBlockEquivalent = normalBlockEquivalent;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public long getNormalBlockEquivalent() {
+        return normalBlockEquivalent;
+    }
+
+    public static List<CompressionTier> compressedTiersBySpecificity() {
+        return COMPRESSED_TIERS_BY_SPECIFICITY;
+    }
+
+    public static Optional<CompressionTier> fromPattern(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = raw.trim()
+                .replace('-', ' ')
+                .replace('_', ' ')
+                .replaceAll("\\s+", " ")
+                .toUpperCase(Locale.ROOT);
+        for (CompressionTier tier : values()) {
+            if (tier.name().replace('_', ' ').equals(normalized)
+                    || tier.displayName.toUpperCase(Locale.ROOT).equals(normalized)) {
+                return Optional.of(tier);
+            }
+        }
+        return Optional.empty();
+    }
+}
+
+```
+
+#### `src/main/java/com/cleaninventory/matching/CompressionTierMatcher.java`
+
+```java
+package com.cleaninventory.matching;
+
+import com.cleaninventory.model.CompressionTier;
+import com.cleaninventory.model.ItemCategory;
+import com.cleaninventory.model.ItemSnapshot;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public final class CompressionTierMatcher {
+    private static final Pattern MULTI_WHITESPACE = Pattern.compile("\\s+");
+    private static final Pattern LEADING_DECORATION = Pattern.compile("^[^A-Za-z0-9]+");
+    private static final Pattern LEADING_BRACKET_TAG = Pattern.compile("^(?:\\[[^\\]]+]|\\([^)]+\\))\\s+");
+    private static final Pattern LORE_LABEL_SPLIT = Pattern.compile("^(.+?)(?:[:|»•=]|\\s+[-—–]\\s+)\\s*(.+)$");
+    private static final List<String> IGNORED_LORE_LABEL_KEYWORDS = List.of(
+            "next", "upgrade", "craft", "recipe", "target", "into", "requires", "need"
+    );
+
+    private CompressionTierMatcher() {}
+
+    public static Optional<CompressionTier> detectTier(ItemSnapshot item, boolean caseSensitive, boolean matchFormatted) {
+        if (item == null || item.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String rawName = matchFormatted ? item.formattedDisplayName() : item.unformattedDisplayName();
+        String normalizedName = normalizeLine(rawName, matchFormatted);
+        Optional<CompressionTier> nameTier = detectCompressedTierInDisplayName(normalizedName, caseSensitive);
+        if (nameTier.isPresent()) {
+            return nameTier;
+        }
+
+        List<String> loreLines = matchFormatted ? item.formattedLore() : item.unformattedLore();
+        for (String loreLine : loreLines) {
+            String normalizedLore = normalizeLine(loreLine, matchFormatted);
+            Optional<CompressionTier> loreTier = detectCompressedTierInLoreLine(normalizedLore, caseSensitive);
+            if (loreTier.isPresent()) {
+                return loreTier;
+            }
+        }
+
+        if (item.category() == ItemCategory.BLOCK) {
+            return Optional.of(CompressionTier.NORMAL);
+        }
+        return Optional.empty();
+    }
+
+    static Optional<CompressionTier> detectCompressedTierInDisplayName(String normalizedName, boolean caseSensitive) {
+        if (normalizedName.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String trimmedStart = stripLeadingDecoration(normalizedName);
+        Optional<CompressionTier> direct = matchTierPrefix(trimmedStart, caseSensitive);
+        if (direct.isPresent()) {
+            return direct;
+        }
+
+        Matcher bracketMatcher = LEADING_BRACKET_TAG.matcher(normalizedName);
+        if (bracketMatcher.find()) {
+            String afterTag = stripLeadingDecoration(normalizedName.substring(bracketMatcher.end()));
+            return matchTierPrefix(afterTag, caseSensitive);
+        }
+
+        return Optional.empty();
+    }
+
+    static Optional<CompressionTier> detectCompressedTierInLoreLine(String normalizedLine, boolean caseSensitive) {
+        if (normalizedLine.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String trimmedStart = stripLeadingDecoration(normalizedLine);
+        Optional<CompressionTier> direct = matchTierPrefix(trimmedStart, caseSensitive);
+        if (direct.isPresent()) {
+            return direct;
+        }
+
+        Matcher labelMatcher = LORE_LABEL_SPLIT.matcher(normalizedLine);
+        if (labelMatcher.matches()) {
+            String label = labelMatcher.group(1).trim().toLowerCase(Locale.ROOT);
+            for (String ignoredKeyword : IGNORED_LORE_LABEL_KEYWORDS) {
+                if (label.contains(ignoredKeyword)) {
+                    return Optional.empty();
+                }
+            }
+            String value = stripLeadingDecoration(labelMatcher.group(2).trim());
+            return matchTierPrefix(value, caseSensitive);
+        }
+
+        return Optional.empty();
+    }
+
+    private static Optional<CompressionTier> matchTierPrefix(String text, boolean caseSensitive) {
+        if (text.isEmpty()) {
+            return Optional.empty();
+        }
+        for (CompressionTier tier : CompressionTier.compressedTiersBySpecificity()) {
+            if (startsWithTierToken(text, tier.getDisplayName(), caseSensitive)) {
+                return Optional.of(tier);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean startsWithTierToken(String text, String tierPhrase, boolean caseSensitive) {
+        int phraseLen = tierPhrase.length();
+        if (text.length() < phraseLen) {
+            return false;
+        }
+
+        for (int i = 0; i < phraseLen; i++) {
+            char expected = tierPhrase.charAt(i);
+            char actual = text.charAt(i);
+            if (expected == ' ') {
+                if (actual != ' ' && actual != '-') {
+                    return false;
+                }
+            } else if (caseSensitive) {
+                if (actual != expected) {
+                    return false;
+                }
+            } else {
+                if (Character.toLowerCase(actual) != Character.toLowerCase(expected)) {
+                    return false;
+                }
+            }
+        }
+
+        if (text.length() == phraseLen) {
+            return true;
+        }
+        char nextChar = text.charAt(phraseLen);
+        return Character.isWhitespace(nextChar)
+                || nextChar == ']'
+                || nextChar == ')'
+                || nextChar == ':'
+                || nextChar == ','
+                || nextChar == '.';
+    }
+
+    private static String normalizeLine(String raw, boolean matchFormatted) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        String cleaned = matchFormatted ? raw : FormattingUtils.stripFormatting(raw);
+        return MULTI_WHITESPACE.matcher(cleaned.trim()).replaceAll(" ");
+    }
+
+    private static String stripLeadingDecoration(String text) {
+        if (text.isEmpty()) {
+            return "";
+        }
+        return LEADING_DECORATION.matcher(text).replaceFirst("");
+    }
+}
+
+```
+
+---
+
+## 4. New Automated Tests (`TechMinesCompressionTierTest.java`)
+
+All 12 requested scenarios are implemented in `src/test/java/com/cleaninventory/TechMinesCompressionTierTest.java`:
+
+1. `test01_normalBlocksAreEligibleForDroppingWhenNormalBlacklistRuleIsEnabled` — Normal blocks drop when `Normal` is enabled without affecting `Compressed Cobblestone`.
+2. `test02_compressedBlocksAreEligibleForDroppingWithoutCollidingWithHigherTiers` — `Compressed Cobblestone`, `Compressed Stone`, and a non-block custom ID (`minecraft:nether_star`) drop; `Super Compressed Cobblestone` is untouched.
+3. `test03_superCompressedBlocksAreEligibleForDroppingWithoutMatchingCompressed` — `Super Compressed Cobblestone` and `Super Compressed Stone` drop; `Compressed Cobblestone` is untouched.
+4. `test04_ultraCompressedBlocksAreProtected` — `Ultra Compressed Cobblestone` and `Ultra Compressed Stone` stay whitelisted under all lower-tier and `BLOCK` blacklists.
+5. `test05_megaCompressedBlocksAreProtected` — `Mega Compressed Cobblestone` and custom-ID `Mega Compressed Stone` stay whitelisted.
+6. `test06_hyperCompressedBlocksAreProtected` — `Hyper Compressed Cobblestone` and `Hyper Compressed Stone` stay whitelisted.
+7. `test07_atomicCompressedBlocksAreProtected` — `Atomic Compressed Cobblestone` and custom-ID `Atomic Compressed Stone` stay whitelisted.
+8. `test08_whitelistProtectionOverridesEnabledBroadBlockBlacklist` — High tiers stay protected while Normal, Compressed, and Super Compressed drop under enabled `BLOCK`.
+9. `test09_gearRemainsProtectedEvenIfBroadBlockOrNameBlacklistIsEnabled` — Pickaxes, axes, shovels, hoes, swords, armor, elytra, and shields remain protected even with `BLOCK` and `*` name blacklists enabled.
+10. `test10_formattingCodesAndCapitalizationDoNotBreakTierDetection` — Tests legacy `§`, hex `§#RRGGBB`, `§x` hex codes, mixed casing, and case-sensitive toggle.
+11. `test11_loreBasedTierDetectionWorksWithoutOverridingExplicitDisplayNameTier` — Tests all 6 compressed tiers in lore and confirms display name beats upgrade/recipe lore (`Next Tier: Ultra Compressed`).
+12. `test12_similarNamesDoNotCreateFalsePositives` — Verifies `Uncompressed Cobblestone`, `Decompressed Stone`, `Non-Compressed Stone`, `Compressed-Style Block`, `Double Compressed Cobblestone`, `Super/Ultra/Mega/Hyper/Atomic Cobblestone`, `Cobblestone Compressor`, and recipe lore never trigger false positives, and confirms no `*Compressed*` rule exists in `Mining Starter`.
+
+---
+
+## 5. Remaining Limitations & Build/Test Report
+
+* **No Local JDK 25 Execution Yet:** Because this environment has no JDK 25, `javac`, or Gradle, `./gradlew test build` has not been executed here. Run `gradle wrapper --gradle-version 9.5.1` followed by `./gradlew test build` on JDK 25 locally to verify compilation against Minecraft 26.2 and run all JUnit 5 suites.
+* **Server-Specific Naming Deviations:** `CompressionTierMatcher` targets the exact TechMines tier labels (`Compressed`, `Super Compressed`, `Ultra Compressed`, `Mega Compressed`, `Hyper Compressed`, `Atomic Compressed`). If a server uses abbreviated tags (such as `[UC]` or `MC` without the full tier name), add an editable `PARTIAL_NAME` or `REGEX` whitelist rule in the GUI.
+* **Non-Block Vanilla IDs for Normal Blocks:** `NORMAL` tier detection relies on `ItemCategory.BLOCK` when no compressed tier label is present, so a custom server "normal" block backed by a non-block vanilla item (such as `minecraft:paper`) would require a custom `EXACT_NAME`, `LORE`, or `CUSTOM_DATA` rule.
+* **Multiplayer Policy:** Drops still use vanilla `ClickType.THROW` clicks at the configured tick delay (`2–200` ticks) with no anti-cheat bypasses or hidden automation; verify server rules before enabling auto-drop.
